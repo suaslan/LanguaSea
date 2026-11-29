@@ -10,12 +10,17 @@
 # --reload-dir app: sadece app klasörünü izle. Böylece OneDrive .venv içindeki
 # dosyalara dokunduğunda sunucu durmadan yeniden başlamaz.
 #
-# Şimdilik sadece bir "Merhaba" endpoint'i var. Proje büyüdükçe
-# seviye testi, Writing Assistant gibi bölümler ayrı dosyalara taşınacak.
+# Her bölümün endpoint'leri ayrı dosyada durur ve burada uygulamaya eklenir:
+# - assessments.py: seviye testi
 
 from fastapi import FastAPI  # FastAPI kütüphanesinden uygulama sınıfını alıyoruz
 
-app = FastAPI()  # Uygulamamız; bütün endpoint'ler bu nesneye eklenir
+from app.assessments import router as assessments_router
+
+app = FastAPI(title="LanguaSea API")  # Uygulamamız; bütün endpoint'ler bu nesneye eklenir
+
+# Seviye testi endpoint'lerini uygulamaya ekle
+app.include_router(assessments_router)
 
 
 # "/" (ana adres) adresine gelen GET isteklerine bu fonksiyon cevap verir.
