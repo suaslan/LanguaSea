@@ -12,15 +12,20 @@
 #
 # Her bölümün endpoint'leri ayrı dosyada durur ve burada uygulamaya eklenir:
 # - assessments.py: seviye testi
+# - profiles.py: kullanıcı profili
 
 from fastapi import FastAPI  # FastAPI kütüphanesinden uygulama sınıfını alıyoruz
 
 from app.assessments import router as assessments_router
+from app.profiles import router as profiles_router
 
 app = FastAPI(title="LanguaSea API")  # Uygulamamız; bütün endpoint'ler bu nesneye eklenir
 
 # Seviye testi endpoint'lerini uygulamaya ekle
 app.include_router(assessments_router)
+
+# Profil endpoint'lerini uygulamaya ekle
+app.include_router(profiles_router)
 
 
 # "/" (ana adres) adresine gelen GET isteklerine bu fonksiyon cevap verir.
