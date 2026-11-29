@@ -8,15 +8,15 @@
 # - 3.4: Backend gelen verinin biçimini kontrol eder ve sonucu veritabanına kaydeder.
 # - 4.5: Test bitince her beceri için ayrı tahmini seviye üretilir.
 # - 4.7: Sonuç "tahmini CEFR düzeyi" olarak sunulur.
-# - 10.1: Kullanıcı yalnızca kendi test oturumlarına erişebilir.
+# - 3.4 / 10.1: Her istekte kimlik doğrulanır (auth.py); kullanıcı yalnızca
+#   kendi test oturumlarına erişebilir.
 # Güvenlik: Flutter'a giden sorularda doğru cevap (correct_option) YOKTUR;
 # cevabın doğru olup olmadığına backend karar verir.
-
-import os
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.auth import get_current_user_id
 from app.db import get_db
 from app.scoring import calculate_level
 
@@ -24,15 +24,6 @@ router = APIRouter(prefix="/assessments", tags=["Seviye testi"])
 
 # Seviye testinde ölçülen beceriler (onaylı kapsam: Grammar, Vocabulary, Reading)
 TEST_SKILLS = ["grammar", "vocabulary", "reading"]
-
-
-def get_current_user_id():
-    # GEÇİCİ: Kimlik doğrulama henüz yok. Şimdilik .env'deki test kullanıcısı kullanılıyor.
-    # Supabase Auth token doğrulaması (README 3.4, 10.1) main'e göndermeden ÖNCE eklenecek.
-    user_id = os.getenv("DEV_USER_ID")
-    if not user_id:
-        raise HTTPException(status_code=500, detail="DEV_USER_ID tanımlı değil")
-    return user_id
 
 
 # ---- Gelen verinin biçimi (README 3.4: biçim kontrolü) ----
@@ -70,7 +61,7 @@ def require_in_progress(session):
 # ---- Endpoint'ler ----
 
 @router.post("", status_code=201)
-def start_assessment(db=Depends(get_db), user_id=Depends(get_current_user_id)):
+def start_assessment(user_id=Depends(get_current_user_id), db=Depends(get_db)):
     # Yeni bir test oturumu başlatır.
     session = db.execute(
         "insert into assessment_sessions (user_id) values (%s) "
@@ -85,7 +76,7 @@ def start_assessment(db=Depends(get_db), user_id=Depends(get_current_user_id)):
 
 
 @router.get("/{session_id}/questions")
-def get_questions(session_id: int, db=Depends(get_db), user_id=Depends(get_current_user_id)):
+def get_questions(session_id: int, user_id=Depends(get_current_user_id), db=Depends(get_db)):
     # Testin sorularını ve okuma metinlerini döndürür. Doğru cevaplar gönderilmez.
     session = get_own_session(db, session_id, user_id)
     require_in_progress(session)
@@ -110,8 +101,8 @@ def get_questions(session_id: int, db=Depends(get_db), user_id=Depends(get_curre
 def save_answers(
     session_id: int,
     body: AnswersRequest,
-    db=Depends(get_db),
     user_id=Depends(get_current_user_id),
+    db=Depends(get_db),
 ):
     # Cevapları kaydeder. Doğru/yanlış kararını backend verir.
     # Aynı soruya tekrar cevap gelirse eski cevabın yerine yazılır.
@@ -153,7 +144,7 @@ def save_answers(
 
 
 @router.post("/{session_id}/finish")
-def finish_assessment(session_id: int, db=Depends(get_db), user_id=Depends(get_current_user_id)):
+def finish_assessment(session_id: int, user_id=Depends(get_current_user_id), db=Depends(get_db)):
     # Testi bitirir: her beceri için seviyeyi hesaplar ve kaydeder.
     session = get_own_session(db, session_id, user_id)
     require_in_progress(session)
@@ -212,7 +203,7 @@ def finish_assessment(session_id: int, db=Depends(get_db), user_id=Depends(get_c
 
 
 @router.get("/{session_id}/result")
-def get_result(session_id: int, db=Depends(get_db), user_id=Depends(get_current_user_id)):
+def get_result(session_id: int, user_id=Depends(get_current_user_id), db=Depends(get_db)):
     # Tamamlanmış bir testin sonucunu döndürür.
     session = get_own_session(db, session_id, user_id)
     if session["status"] != "completed":
