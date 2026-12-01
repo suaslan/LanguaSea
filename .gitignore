@@ -1,0 +1,13 @@
+# Kişisel Claude kuralları (sadece benim bilgisayarımda kalsın)
+CLAUDE.local.md
+
+# Python sanal ortamı (her bilgisayarda yeniden oluşturulur)
+.venv/
+
+# Python'un otomatik oluşturduğu önbellek dosyaları
+__pycache__/
+
+# Gizli bilgiler (veritabanı şifresi, API anahtarları)
+.env
+# pytest'in önbelleği
+.pytest_cache/
