@@ -5,6 +5,6 @@ void main() {
   testWidgets('LanguaSea app starts', (WidgetTester tester) async {
     await tester.pumpWidget(const LanguaSeaApp());
 
-    expect(find.text('LanguaSea'), findsOneWidget);
+    expect(find.text('Login'), findsOneWidget);
   });
 }

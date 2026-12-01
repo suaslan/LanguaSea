@@ -41,7 +41,6 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_native_splash: ^2.4.8
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
@@ -57,9 +56,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-
-  assets:
-    - assets/splash/
 
   fonts:
     - family: Figtree
@@ -80,23 +76,6 @@ flutter:
       fonts:
         - asset: assets/fonts/NotoSans-Regular.ttf
           weight: 400
-
-flutter_native_splash:
-  color: "#062B36"
-  color_dark: "#062B36"
-  background_image: "assets/splash/native_splash_background.png"
-  background_image_dark: "assets/splash/native_splash_background.png"
-  android: true
-  ios: true
-  web: false
-  android_12:
-    color: "#062B36"
-    color_dark: "#062B36"
-    image: assets/splash/native_splash_blank.png
-    image_dark: assets/splash/native_splash_blank.png
-    icon_background_color: "#062B36"
-    icon_background_color_dark: "#062B36"
-
 
   # To add assets to your application, add an assets section, like this:
   # assets:
