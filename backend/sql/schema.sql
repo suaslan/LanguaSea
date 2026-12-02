@@ -45,7 +45,9 @@ create table user_profiles (
   daily_minutes smallint check (daily_minutes between 5 and 240),
   preferred_language text not null default 'tr',
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  -- README 4.1: isteğe bağlı öz değerlendirme (sql/002_profile_self_assessment.sql ile eklendi)
+  self_assessed_level text check (self_assessed_level in ('A1', 'A2', 'B1', 'B2', 'C1', 'C2'))
 );
 
 -- Test oturumları (README 3.6 AssessmentSessions)
