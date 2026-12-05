@@ -109,6 +109,25 @@ def update_topic_mastery(db, user_id, errors):
         record_topic_result(db, user_id, "grammar", topic, 0)
 
 
+def attach_grammar_notes(db, errors):
+    # RAG (etikete dayalı getirme): yapay zekâ hatayı sabit listeden bir konuyla etiketler,
+    # kural açıklaması ise ekibin doğruladığı grammar_explanations tablosundan getirilir.
+    # Böylece kullanıcı yapay zekânın kısa açıklamasının yanında doğrulanmış kuralı görür;
+    # yapay zekâ kendi hafızasından kural uydurmak zorunda kalmaz (README 6.3, 6.7).
+    topics = list({error["topic"] for error in errors if error["topic"]})
+    notes = {}
+    if topics:
+        rows = db.execute(
+            "select topic, title, rule, examples, common_mistake, source "
+            "from grammar_explanations where topic = any(%s)",
+            (topics,),
+        ).fetchall()
+        notes = {row["topic"]: row for row in rows}
+
+    # Konusu olmayan ya da anlatımı bulunmayan hatada grammar_note = None
+    return [{**error, "grammar_note": notes.get(error["topic"])} for error in errors]
+
+
 def update_writing_level(db, user_id, level):
     # Şu anki writing seviyesini son yazılara göre günceller (learning.next_level).
     # Sadece bu seviyede yazılan yazılar sayılır: seviye değişince sayım sıfırlanır.
@@ -238,14 +257,17 @@ def create_submission(
     # 9) Şu anki writing seviyesini pratikle güncelle (tasarım ilkesi: test sadece başlangıçtır)
     level_change = update_writing_level(db, user_id, level)
 
-    # 10) Flutter'a geri bildirimi gönder
+    # 10) RAG: her hatanın yanına konusunun doğrulanmış anlatımını ekle (README 6.3, 6.7)
+    errors = attach_grammar_notes(db, feedback["errors"])
+
+    # 11) Flutter'a geri bildirimi gönder
     return {
         "submission_id": submission["id"],
         "created_at": submission["created_at"],
         "level": level,
         "word_count": word_count,
         "scores": scores,
-        "errors": feedback["errors"],
+        "errors": errors,
         "summary": feedback["summary"],
         "remaining_today": DAILY_WRITING_LIMIT - used_today - 1,
         # Seviye değiştiyse {"from": "B1", "to": "B2"}; değişmediyse None

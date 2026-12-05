@@ -207,7 +207,15 @@ Cevap (201):
       "original": "companies lets",
       "correction": "companies let",
       "explanation": "Çoğul özneyle present simple fiilinde -s eklenmez.",
-      "alternative": "many companies let their employees"
+      "alternative": "many companies let their employees",
+      "grammar_note": {
+        "topic": "present simple",
+        "title": "Geniş zaman (present simple)",
+        "rule": "Alışkanlıkları ve genel doğruları anlatır; he/she/it ile fiile -s eklenir...",
+        "examples": ["She works in a bank.", "..."],
+        "common_mistake": "❌ She work every day. ✅ She works every day.",
+        "source": "LanguaSea ekibi"
+      }
     }
   ],
   "summary": "Metin konuyu anlaşılır şekilde ele alıyor...",
@@ -223,6 +231,7 @@ Cevap (201):
 | `errors[].explanation` | Kartın altında kısa Türkçe açıklama |
 | `errors[].alternative` | Varsa "Daha doğal:" başlığıyla; `null` olabilir |
 | `errors[].topic` | Varsa küçük etiket (ör. "present simple"); `null` olabilir |
+| `errors[].grammar_note` | **Ekibin doğruladığı kural anlatımı (RAG).** Varsa kartta açılır bir "📘 Kuralı gör" bölümü: `title`, `rule`, `examples`, `common_mistake`. Konusu olmayan hatalarda `null` → bölümü gizleyin |
 | `summary` | Genel yorum (Türkçe) |
 | `remaining_today` | "Bugün 19 hakkın kaldı" |
 | `level_change` | Genelde `null`. Seviye değiştiyse `{"from": "B1", "to": "B2"}` → kutlama mesajı ("Yazma seviyen B2'ye yükseldi 🎉"); düşüşte nazik bir dil ("Seviyeni B1'e ayarladık, birlikte güçlendirelim"). Kural: aynı seviyedeki son 5 yazının ortalaması ≥ 4.0 → artış, ≤ 2.0 → düşüş. |
