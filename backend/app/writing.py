@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 
 from app.auth import get_current_user_id
 from app.db import get_db
-from app.learning import weak_topics
+from app.learning import LEVEL_WINDOW, next_level, weak_topics
 from app.mastery import record_topic_result
 from app.writing_ai import WritingAIError, evaluate_writing
 
@@ -107,6 +107,30 @@ def update_topic_mastery(db, user_id, errors):
     for topic in topics:
         # Hata = 0 sonucu; okuma ve kaydetme ortak fonksiyonda (mastery.py)
         record_topic_result(db, user_id, "grammar", topic, 0)
+
+
+def update_writing_level(db, user_id, level):
+    # Şu anki writing seviyesini son yazılara göre günceller (learning.next_level).
+    # Sadece bu seviyede yazılan yazılar sayılır: seviye değişince sayım sıfırlanır.
+    rows = db.execute(
+        "select round((grammar_score + vocabulary_score + mechanics_score "
+        "+ sentence_structure_score + coherence_score)::numeric / 5, 2) as average "
+        "from writing_submissions where user_id = %s and level_at_submission = %s "
+        "order by created_at desc, id desc limit %s",
+        (user_id, level, LEVEL_WINDOW),
+    ).fetchall()
+    new_level = next_level(level, [float(row["average"]) for row in rows])
+    if new_level == level:
+        return None
+
+    db.execute(
+        "insert into user_skill_levels (user_id, skill, current_level, source) "
+        "values (%s, 'writing', %s, 'practice') "
+        "on conflict (user_id, skill) do update set "
+        "current_level = excluded.current_level, source = excluded.source, updated_at = now()",
+        (user_id, new_level),
+    )
+    return {"from": level, "to": new_level}
 
 
 # ---- Endpoint'ler ----
@@ -211,7 +235,10 @@ def create_submission(
     # 8) Öğrenen modeli güncelle (README 5.5)
     update_topic_mastery(db, user_id, feedback["errors"])
 
-    # 9) Flutter'a geri bildirimi gönder
+    # 9) Şu anki writing seviyesini pratikle güncelle (tasarım ilkesi: test sadece başlangıçtır)
+    level_change = update_writing_level(db, user_id, level)
+
+    # 10) Flutter'a geri bildirimi gönder
     return {
         "submission_id": submission["id"],
         "created_at": submission["created_at"],
@@ -221,4 +248,6 @@ def create_submission(
         "errors": feedback["errors"],
         "summary": feedback["summary"],
         "remaining_today": DAILY_WRITING_LIMIT - used_today - 1,
+        # Seviye değiştiyse {"from": "B1", "to": "B2"}; değişmediyse None
+        "level_change": level_change,
     }

@@ -211,7 +211,8 @@ Cevap (201):
     }
   ],
   "summary": "Metin konuyu anlaşılır şekilde ele alıyor...",
-  "remaining_today": 19
+  "remaining_today": 19,
+  "level_change": null
 }
 ```
 
@@ -224,6 +225,7 @@ Cevap (201):
 | `errors[].topic` | Varsa küçük etiket (ör. "present simple"); `null` olabilir |
 | `summary` | Genel yorum (Türkçe) |
 | `remaining_today` | "Bugün 19 hakkın kaldı" |
+| `level_change` | Genelde `null`. Seviye değiştiyse `{"from": "B1", "to": "B2"}` → kutlama mesajı ("Yazma seviyen B2'ye yükseldi 🎉"); düşüşte nazik bir dil ("Seviyeni B1'e ayarladık, birlikte güçlendirelim"). Kural: aynı seviyedeki son 5 yazının ortalaması ≥ 4.0 → artış, ≤ 2.0 → düşüş. |
 
 Ölçüt adlarının Türkçesi:
 

@@ -28,3 +28,27 @@ def weak_topics(mastery_rows, limit=3):
     for row in enough_data[:limit]:
         result.append(row["topic"])
     return result
+
+
+# --- Şu anki seviyenin pratikle güncellenmesi (tasarım ilkesi: test sadece başlangıçtır) ---
+# Aynı seviyede yazılan son LEVEL_WINDOW yazının ortalamasına bakılır (README 5.7: yeterli gözlem).
+LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"]
+LEVEL_WINDOW = 5         # karar için gereken yazı sayısı
+LEVEL_UP_AVERAGE = 4.0   # ortalama bu ve üstüyse bir basamak artar
+LEVEL_DOWN_AVERAGE = 2.0 # ortalama bu ve altıysa bir basamak düşer
+
+
+def next_level(current_level, recent_averages):
+    # recent_averages: bu seviyede yazılan son yazıların ortalama puanları (1-5)
+    if len(recent_averages) < LEVEL_WINDOW:
+        return current_level
+
+    window = recent_averages[:LEVEL_WINDOW]
+    average = sum(window) / len(window)
+    index = LEVELS.index(current_level)
+
+    if average >= LEVEL_UP_AVERAGE and index < len(LEVELS) - 1:
+        return LEVELS[index + 1]
+    if average <= LEVEL_DOWN_AVERAGE and index > 0:
+        return LEVELS[index - 1]
+    return current_level
