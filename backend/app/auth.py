@@ -56,6 +56,9 @@ def verify_token(token):
         algorithms=["ES256"],
         audience=AUDIENCE,
         issuer=ISSUER,
+        # Saat toleransı: sunucu ile Supabase saatleri arasındaki birkaç saniyelik fark
+        # yüzünden yeni token "henüz geçerli değil" diye reddedilmesin.
+        leeway=30,
     )
 
 
