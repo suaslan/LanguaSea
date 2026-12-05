@@ -1,0 +1,146 @@
+# test_writing.py – Writing Assistant endpoint testleri
+#
+# Veritabanı ve yapay zekâ yerine sahteleri kullanılır: kredi harcanmaz, bağlantı gerekmez.
+#
+# Çalıştırma (backend klasöründe, sanal ortam etkinken):
+#   python -m pytest
+
+import pytest
+from fastapi.testclient import TestClient
+
+import app.writing as writing
+from app.auth import get_current_user_id
+from app.db import get_db
+from app.main import app
+from app.writing_ai import WritingAIError
+from tests.fakes import FakeDb
+
+SCORES = {"grammar": 3, "vocabulary": 3, "mechanics": 4, "sentence_structure": 3,
+          "coherence": 4, "task_completion": None}
+ERROR = {"criterion": "grammar", "topic": "past simple", "original": "I go",
+         "correction": "I went", "explanation": "...", "alternative": None}
+NOTE = {"topic": "past simple", "title": "Geçmiş zaman", "rule": "...",
+        "examples": ["I went home."], "common_mistake": "...", "source": "ekip"}
+
+
+def make_db(used_today=0, task=None, profile=True):
+    return FakeDb([
+        ("count(*) as total from writing_submissions", [{"total": used_today}]),
+        ("from writing_tasks where id", [task] if task else []),
+        ("from user_profiles", [{"learning_goals": ["daily"], "self_assessed_level": "B1"}] if profile else []),
+        ("from user_skill_levels", []),
+        ("from user_topic_mastery", []),
+        ("insert into writing_submissions", [{"id": 1, "created_at": "2026-12-05T10:00:00Z"}]),
+        ("from writing_submissions where user_id", []),
+        ("from grammar_explanations", [NOTE]),
+    ])
+
+
+def fake_evaluate(text, level, goals, weak, task=None):
+    return {"feedback": {"scores": dict(SCORES), "errors": [dict(ERROR)], "summary": "Özet"},
+            "model": "fake", "input_tokens": 1, "output_tokens": 1}
+
+
+@pytest.fixture
+def setup(monkeypatch):
+    state = {"db": make_db()}
+
+    def fake_db():
+        yield state["db"]
+
+    app.dependency_overrides[get_db] = fake_db
+    app.dependency_overrides[get_current_user_id] = lambda: "test-kullanici"
+    monkeypatch.setattr(writing, "evaluate_writing", fake_evaluate)
+    yield state, TestClient(app)
+    app.dependency_overrides.clear()
+
+
+def test_gecerli_yazi_degerlendirilir_ve_kaydedilir(setup):
+    state, client = setup
+    response = client.post("/writing/submissions", json={"body": "Yesterday I go home."})
+    assert response.status_code == 201
+    data = response.json()
+    assert data["scores"]["grammar"] == 3
+    assert data["remaining_today"] == writing.DAILY_WRITING_LIMIT - 1
+    assert state["db"].ran("insert into writing_submissions") == 1
+    assert state["db"].ran("insert into writing_errors") == 1
+
+
+def test_hataya_dogrulanmis_anlatim_eklenir(setup):
+    # README 6.3: RAG
+    _, client = setup
+    error = client.post("/writing/submissions", json={"body": "Yesterday I go home."}).json()["errors"][0]
+    assert error["grammar_note"]["title"] == "Geçmiş zaman"
+
+
+def test_hata_ustaligi_gunceller(setup):
+    state, client = setup
+    client.post("/writing/submissions", json={"body": "Yesterday I go home."})
+    assert state["db"].ran("insert into user_topic_mastery") == 1
+
+
+def test_gunluk_limit_dolunca_429_ve_yapay_zeka_cagrilmaz(setup, monkeypatch):
+    state, client = setup
+    state["db"] = make_db(used_today=writing.DAILY_WRITING_LIMIT)
+    monkeypatch.setattr(writing, "evaluate_writing", lambda *a, **k: pytest.fail("yapay zekâ çağrıldı"))
+    response = client.post("/writing/submissions", json={"body": "Hello."})
+    assert response.status_code == 429
+
+
+def test_olmayan_gorev_404(setup):
+    _, client = setup
+    assert client.post("/writing/submissions", json={"task_id": 999, "body": "Hello."}).status_code == 404
+
+
+def test_400_kelimeden_uzun_yazi_422(setup):
+    _, client = setup
+    assert client.post("/writing/submissions", json={"body": "word " * 401}).status_code == 422
+
+
+def test_gorevin_kelime_siniri_uygulanir(setup):
+    state, client = setup
+    state["db"] = make_db(task={"id": 7, "instructions": "Write...", "max_words": 10})
+    response = client.post("/writing/submissions", json={"task_id": 7, "body": "word " * 11})
+    assert response.status_code == 422
+
+
+def test_bos_yazi_422(setup):
+    _, client = setup
+    assert client.post("/writing/submissions", json={"body": ""}).status_code == 422
+
+
+def test_profil_yoksa_404(setup):
+    state, client = setup
+    state["db"] = make_db(profile=False)
+    assert client.post("/writing/submissions", json={"body": "Hello."}).status_code == 404
+
+
+def test_yapay_zeka_hatasinda_503_ve_kayit_yapilmaz(setup, monkeypatch):
+    # README 11.2: kontrollü hata
+    state, client = setup
+
+    def broken(*args, **kwargs):
+        raise WritingAIError("servis yok")
+
+    monkeypatch.setattr(writing, "evaluate_writing", broken)
+    response = client.post("/writing/submissions", json={"body": "Hello."})
+    assert response.status_code == 503
+    assert state["db"].ran("insert into writing_submissions") == 0
+
+
+def test_gorevler_kullanicinin_seviyesinden_gelir(setup):
+    state, client = setup
+    state["db"] = FakeDb([
+        ("from user_profiles", [{"learning_goals": ["daily"], "self_assessed_level": "B1"}]),
+        ("from user_skill_levels", []),
+        ("from writing_tasks", [{"id": 5, "level": "B1", "title": "...", "instructions": "...",
+                                 "min_words": 80, "max_words": 150}]),
+    ])
+    data = client.get("/writing/tasks").json()
+    assert data["level"] == "B1"
+    assert data["tasks"][0]["id"] == 5
+
+
+def test_token_yoksa_401():
+    app.dependency_overrides.clear()
+    assert TestClient(app).post("/writing/submissions", json={"body": "Hello."}).status_code == 401
