@@ -67,7 +67,8 @@ def test_token_yoksa_401():
 
 def test_suresi_dolmus_token_401():
     with pytest.raises(HTTPException) as error:
-        call(make_token(exp=int(time.time()) - 10))
+        # 30 sn saat toleransının dışında kalsın diye 2 dakika önce dolmuş token
+        call(make_token(exp=int(time.time()) - 120))
     assert error.value.status_code == 401
     assert "süresi doldu" in error.value.detail
 

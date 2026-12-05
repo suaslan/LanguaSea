@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from app.auth import get_current_user_id
 from app.db import get_db
+from app.mastery import record_topic_result
 from app.scoring import calculate_level
 
 router = APIRouter(prefix="/assessments", tags=["Seviye testi"])
@@ -192,6 +193,19 @@ def finish_assessment(session_id: int, user_id=Depends(get_current_user_id), db=
             "correct_count": correct_count,
             "total_count": len(answers),
         })
+
+    # Öğrenen model: cevaplanan her soru kendi konusunun ustalığını besler (README 5.5).
+    # Doğru → 1 (ustalık artar), yanlış veya "Bilmiyorum" → 0 (ustalık düşer).
+    # Hiç cevaplanmayan sorular işlenmez: kullanıcı o soruya ulaşmamış olabilir.
+    answered = db.execute(
+        "select q.skill, q.topic, r.is_correct "
+        "from assessment_responses r join questions q on q.id = r.question_id "
+        "where r.session_id = %s and q.topic is not null "
+        "order by q.level, q.id",
+        (session_id,),
+    ).fetchall()
+    for row in answered:
+        record_topic_result(db, user_id, row["skill"], row["topic"], 1 if row["is_correct"] else 0)
 
     db.execute(
         "update assessment_sessions set status = 'completed', finished_at = now() "
