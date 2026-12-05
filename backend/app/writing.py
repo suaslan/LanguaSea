@@ -22,7 +22,8 @@ from pydantic import BaseModel, Field
 
 from app.auth import get_current_user_id
 from app.db import get_db
-from app.learning import INITIAL_MASTERY, update_mastery, weak_topics
+from app.learning import weak_topics
+from app.mastery import record_topic_result
 from app.writing_ai import WritingAIError, evaluate_writing
 
 router = APIRouter(prefix="/writing", tags=["Writing Assistant"])
@@ -104,27 +105,8 @@ def update_topic_mastery(db, user_id, errors):
             topics.add(error["topic"])
 
     for topic in topics:
-        # Eski ustalığı oku; kayıt yoksa başlangıç değeri (0.5)
-        row = db.execute(
-            "select mastery from user_topic_mastery "
-            "where user_id = %s and skill = 'grammar' and topic = %s",
-            (user_id, topic),
-        ).fetchone()
-        old_mastery = float(row["mastery"]) if row else INITIAL_MASTERY
-
-        # Hata = 0 sonucu (learning.py'deki senin fonksiyonun)
-        new_mastery = update_mastery(old_mastery, 0)
-
-        # Kaydet: yoksa ekle, varsa güncelle ve gözlem sayısını 1 artır
-        db.execute(
-            "insert into user_topic_mastery (user_id, skill, topic, mastery, observations) "
-            "values (%s, 'grammar', %s, %s, 1) "
-            "on conflict (user_id, skill, topic) do update set "
-            "mastery = excluded.mastery, "
-            "observations = user_topic_mastery.observations + 1, "
-            "updated_at = now()",
-            (user_id, topic, new_mastery),
-        )
+        # Hata = 0 sonucu; okuma ve kaydetme ortak fonksiyonda (mastery.py)
+        record_topic_result(db, user_id, "grammar", topic, 0)
 
 
 # ---- Endpoint'ler ----
