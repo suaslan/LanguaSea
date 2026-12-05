@@ -17,7 +17,10 @@
 # - progress.py: gelişim paneli
 # - vocabulary.py: kelime tekrarı
 
+import os
+
 from fastapi import FastAPI  # FastAPI kütüphanesinden uygulama sınıfını alıyoruz
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.assessments import router as assessments_router
 from app.profiles import router as profiles_router
@@ -26,6 +29,18 @@ from app.vocabulary import router as vocabulary_router
 from app.writing import router as writing_router
 
 app = FastAPI(title="LanguaSea API")  # Uygulamamız; bütün endpoint'ler bu nesneye eklenir
+
+# CORS: tarayıcıda çalışan Flutter web'in bu sunucuya istek atabilmesi için izin.
+# (Android/iOS uygulamaları CORS'tan etkilenmez.)
+# - Geliştirmede: localhost / 127.0.0.1 üzerindeki her port (Flutter web her seferinde başka port açar)
+# - Yayında: .env'deki CORS_ORIGINS (virgülle ayrılmış adresler)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[origin.strip() for origin in os.getenv("CORS_ORIGINS", "").split(",") if origin.strip()],
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
+    allow_methods=["*"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 
 # Seviye testi endpoint'lerini uygulamaya ekle
 app.include_router(assessments_router)
