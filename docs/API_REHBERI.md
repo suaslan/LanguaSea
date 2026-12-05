@@ -272,7 +272,9 @@ Yazma ekranında, ilk gönderimden önce kısa bir bilgi metni gösterilmeli. Ö
       { "id": 3, "created_at": "...", "task_id": 7, "task_title": "Uzaktan çalışma: artılar ve eksiler",
         "word_count": 120, "level": "B2", "average_score": 3.2, "error_count": 8 }
     ]
-  }
+  },
+  "vocabulary": { "learning": 1, "strengthened": 0, "review_needed": 1, "due_now": 1,
+    "reviews_last_7_days": 2, "recall_rate_7_days": 0.5 }
 }
 ```
 
@@ -284,10 +286,63 @@ Yazma ekranında, ilk gönderimden önce kısa bir bilgi metni gösterilmeli. Ö
 | `topics[].enough_data` | **`false` ise yüzde yerine "Henüz yeterli veri yok"** yazın (README 8.2: veri yetersizken kesin iddia yok) |
 | `writing.average_scores_30_days` | 6 ölçütlü grafik; hiç yazı yoksa `null` → "Henüz yazı yok" |
 | `writing.recent` | Son yazılar listesi ve ortalama puan eğilimi (en yeni önce) |
+| `vocabulary.due_now` | "Bugün 5 kelime seni bekliyor" (ana panel, README 8.1) |
+| `vocabulary.recall_rate_7_days` | Son 7 günde hatırlama oranı (0.5 → %50); `null` ise "Henüz tekrar yok" |
 
 ---
 
-## 6. Sık karşılaşılan sorunlar
+## 6. Kelime tekrarı
+
+Kart akışı: `GET /vocabulary/review` → her kart için `POST /vocabulary/reviews` → liste bitince tekrar `GET`.
+
+### `GET /vocabulary/review` – bugünkü kartlar
+```json
+{
+  "level": "B2",
+  "due": [ { "id": 31, "word": "remote", "meaning_tr": "uzaktan, uzak", "part_of_speech": "adjective",
+             "pronunciation": "/rɪˈməʊt/", "example": "Many companies now offer remote work.",
+             "level": "B2", "context": "business", "status": "learning", "step": 1, "next_review_at": "..." } ],
+  "new": [ { "id": 32, "word": "negotiate", "...": "...", "status": "new" } ]
+}
+```
+- `due`: tekrar zamanı gelmiş kelimeler (önce bunlar gösterilsin). `new`: bugünkü yeni kelimeler (günde en fazla 5).
+- İkisi de boşsa: "Bugünkü tekrarların bitti 🎉".
+- Kart önü: `word` + `pronunciation`. Kart arkası: `meaning_tr`, `part_of_speech`, `example`.
+
+### `POST /vocabulary/reviews` – kart cevabı
+```json
+{ "item_id": 31, "result": "easy", "response_time_ms": 2500 }
+```
+| `result` | Düğme | Sonuç |
+|---|---|---|
+| `easy` | Kolay | Bir sonraki aralık (1 → 3 → 7 → 14 → 30 gün) |
+| `hard` | Zorlandım | Aynı aralık |
+| `forgot` | Hatırlamadım | 1 güne döner, durum "Tekrar gerekli" |
+
+Cevap: `{ "item_id": 31, "status": "learning", "step": 1, "next_review_at": "...", "correct_count": 1, "wrong_count": 0, "days_until_review": 3 }`
+→ Kart sonrası küçük bilgi: "3 gün sonra tekrar göreceksin".
+
+### `GET /vocabulary/items?level=B1` – kelime havuzu
+Seviye verilmezse kullanıcının seviyesi. Her kelimede `in_my_list` (kişisel listede mi) var.
+
+### `POST /vocabulary/{item_id}/add` – kişisel listeye ekle (201)
+Eklenen kelime hemen tekrar kartlarında çıkar. Olmayan kelime: 404.
+
+### `GET /vocabulary/me` – kişisel liste
+```json
+{ "counts": { "new": 1, "learning": 1, "strengthened": 0, "review_needed": 1 }, "words": [ { "...": "..." } ] }
+```
+
+| `status` | Türkçe (README 7.3) |
+|---|---|
+| `new` | Yeni |
+| `learning` | Öğreniliyor |
+| `strengthened` | Güçlendi |
+| `review_needed` | Tekrar gerekli |
+
+---
+
+## 7. Sık karşılaşılan sorunlar
 
 | Sorun | Çözüm |
 |---|---|

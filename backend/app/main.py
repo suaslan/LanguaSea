@@ -15,12 +15,14 @@
 # - profiles.py: kullanıcı profili
 # - writing.py: Writing Assistant
 # - progress.py: gelişim paneli
+# - vocabulary.py: kelime tekrarı
 
 from fastapi import FastAPI  # FastAPI kütüphanesinden uygulama sınıfını alıyoruz
 
 from app.assessments import router as assessments_router
 from app.profiles import router as profiles_router
 from app.progress import router as progress_router
+from app.vocabulary import router as vocabulary_router
 from app.writing import router as writing_router
 
 app = FastAPI(title="LanguaSea API")  # Uygulamamız; bütün endpoint'ler bu nesneye eklenir
@@ -36,6 +38,9 @@ app.include_router(writing_router)
 
 # Gelişim paneli endpoint'ini uygulamaya ekle
 app.include_router(progress_router)
+
+# Kelime tekrarı endpoint'lerini uygulamaya ekle
+app.include_router(vocabulary_router)
 
 
 # "/" (ana adres) adresine gelen GET isteklerine bu fonksiyon cevap verir.

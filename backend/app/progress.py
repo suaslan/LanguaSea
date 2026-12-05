@@ -76,6 +76,21 @@ def get_my_progress(user_id=Depends(get_current_user_id), db=Depends(get_db)):
         (user_id, RECENT_WRITINGS),
     ).fetchall()
 
+    # 5) Kelime tekrarı (README 8.2: kelime tekrar başarısı)
+    vocab_counts = db.execute(
+        "select count(*) filter (where status = 'learning') as learning, "
+        "count(*) filter (where status = 'strengthened') as strengthened, "
+        "count(*) filter (where status = 'review_needed') as review_needed, "
+        "count(*) filter (where next_review_at <= now()) as due_now "
+        "from user_vocabulary where user_id = %s",
+        (user_id,),
+    ).fetchone()
+    vocab_reviews = db.execute(
+        "select count(*) as total, count(*) filter (where result <> 'forgot') as remembered "
+        "from vocabulary_reviews where user_id = %s and reviewed_at >= now() - interval '7 days'",
+        (user_id,),
+    ).fetchone()
+
     total = writing_summary["total"]
     return {
         "levels": levels,
@@ -93,5 +108,14 @@ def get_my_progress(user_id=Depends(get_current_user_id), db=Depends(get_db)):
             "recent": [
                 {**row, "average_score": float(row["average_score"])} for row in recent
             ],
+        },
+        "vocabulary": {
+            **vocab_counts,
+            "reviews_last_7_days": vocab_reviews["total"],
+            # Son 7 günde hatırlama oranı; hiç tekrar yoksa None (0 gibi gösterilmesin)
+            "recall_rate_7_days": (
+                round(vocab_reviews["remembered"] / vocab_reviews["total"], 2)
+                if vocab_reviews["total"] else None
+            ),
         },
     }
