@@ -3,20 +3,26 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../../core/network/api_client.dart';
+import '../../onboarding/data/profile_repository.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashScreenState extends ConsumerState<SplashScreen>
     with TickerProviderStateMixin {
   Timer? _navigationTimer;
+  String? _startupError;
+  bool _checkingProfile = false;
   late final AnimationController _raysController;
   late final AnimationController _brandController;
   late final AnimationController _sparkleController;
@@ -61,8 +67,50 @@ class _SplashScreenState extends State<SplashScreen>
     _navigationTimer = Timer(const Duration(seconds: 3), () {
       if (!mounted) return;
 
-      context.go(AppRoutes.login);
+      _resolveInitialRoute();
     });
+  }
+
+  Future<void> _resolveInitialRoute() async {
+    if (_checkingProfile) return;
+    _checkingProfile = true;
+    setState(() => _startupError = null);
+    bool hasSession;
+    try {
+      hasSession = Supabase.instance.client.auth.currentSession != null;
+    } on AssertionError {
+      // Widget tests may build the router without initializing Supabase.
+      hasSession = false;
+    }
+    if (!hasSession) {
+      if (mounted) context.go(AppRoutes.login);
+      return;
+    }
+
+    try {
+      final profile = await ref.read(profileRepositoryProvider).getMyProfile();
+      if (!mounted) return;
+      final destination = !profile.onboardingCompleted
+          ? AppRoutes.onboarding
+          : profile.needsAssessment
+              ? AppRoutes.assessment
+              : AppRoutes.home;
+      context.go(destination);
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      if (error.statusCode == 404) {
+        context.go(AppRoutes.onboarding);
+      } else if (error.statusCode == 401) {
+        await Supabase.instance.client.auth.signOut();
+        if (mounted) context.go(AppRoutes.login);
+      } else {
+        setState(() => _startupError = error.message);
+      }
+    } catch (error) {
+      if (mounted) setState(() => _startupError = error.toString());
+    } finally {
+      _checkingProfile = false;
+    }
   }
 
   @override
@@ -196,6 +244,37 @@ class _SplashScreenState extends State<SplashScreen>
                 );
               },
             ),
+            if (_startupError != null)
+              Center(
+                child: Container(
+                  margin: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0A1A20).withValues(alpha: 0.94),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0xFF8FC8D0)),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'Profil bilgilerine ulaşılamadı.',
+                        style: TextStyle(color: Colors.white, fontSize: 18),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(_startupError!,
+                          style: const TextStyle(color: Color(0xFFB8D5DC)),
+                          textAlign: TextAlign.center),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: _resolveInitialRoute,
+                        child: const Text('Tekrar dene'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
           ],
         ),
       ),

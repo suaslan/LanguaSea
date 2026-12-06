@@ -13,6 +13,9 @@
 # Supabase token'ı GİZLİ bir anahtarla imzalar (ES256). Backend imzayı Supabase'in
 # HERKESE AÇIK anahtarıyla kontrol eder. Bu yüzden backend'de gizli anahtar tutulmaz.
 
+
+# auth.py – Supabase JWT Kimlik Doğrulama
+
 import os
 
 import jwt
@@ -20,37 +23,47 @@ from dotenv import load_dotenv
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+
+# .env dosyasındaki ortam değişkenlerini yükle
 load_dotenv()
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
 
-# Supabase'in açık anahtarlarının bulunduğu adres
+if not SUPABASE_URL:
+    raise RuntimeError("SUPABASE_URL .env dosyasında tanımlı değil.")
+
+# Supabase herkese açık JWT anahtarlarının adresi
 JWKS_URL = f"{SUPABASE_URL}/auth/v1/.well-known/jwks.json"
 
-# Token'ı kimin verdiği ve kimin için verildiği (ikisi de kontrol edilir)
+# Token doğrulama bilgileri
 ISSUER = f"{SUPABASE_URL}/auth/v1"
 AUDIENCE = "authenticated"
 
-# "Authorization: Bearer <token>" başlığını okuyan yardımcı.
-# auto_error=False: token yoksa hatayı biz, Türkçe mesajla verelim.
+# Authorization: Bearer <token> başlığını okur
 bearer_scheme = HTTPBearer(auto_error=False)
 
 _jwks_client = None
 
 
 def get_jwks_client():
-    # Açık anahtarları Supabase'den bir kez alıp önbellekte tutar.
+    """Supabase JWKS anahtarlarını alır ve önbellekte tutar."""
     global _jwks_client
+
     if _jwks_client is None:
-        _jwks_client = jwt.PyJWKClient(JWKS_URL, cache_keys=True)
+        _jwks_client = jwt.PyJWKClient(
+            JWKS_URL,
+            cache_keys=True,
+        )
+
     return _jwks_client
 
 
-def verify_token(token):
-    # Token'ın imzasını, süresini, kimin verdiğini ve kimin için olduğunu kontrol eder.
-    # Hepsi doğruysa token'ın içindeki bilgileri (claims) döndürür.
+def verify_token(token: str):
+    """JWT imzasını ve token bilgilerini doğrular."""
+
     signing_key = get_jwks_client().get_signing_key_from_jwt(token)
-    return jwt.decode(
+
+    claims = jwt.decode(
         token,
         signing_key.key,
         algorithms=["ES256"],
@@ -58,8 +71,12 @@ def verify_token(token):
         issuer=ISSUER,
     )
 
+    return claims
 
-def unauthorized(message):
+
+def unauthorized(message: str):
+    """401 Unauthorized hatası oluşturur."""
+
     return HTTPException(
         status_code=401,
         detail=message,
@@ -70,18 +87,44 @@ def unauthorized(message):
 def get_current_user_id(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ):
-    # Endpoint'lerin kullandığı bağımlılık: isteği yapan kullanıcının kimliğini döndürür.
+    """Geçerli token üzerinden kullanıcının UUID bilgisini döndürür."""
+
+    # Token gönderilmemişse
     if credentials is None:
         raise unauthorized("Giriş yapılmamış: token gönderilmedi")
 
+    token = credentials.credentials
+
     try:
-        claims = verify_token(credentials.credentials)
+        claims = verify_token(token)
+
+        # Kullanıcı kimliği kontrolü
+        user_id = claims.get("sub")
+
+        if not user_id:
+            raise unauthorized("Token içerisinde kullanıcı kimliği bulunamadı")
+
+        return user_id
+
     except jwt.ExpiredSignatureError:
         raise unauthorized("Oturum süresi doldu, lütfen tekrar giriş yapın")
+
     except jwt.PyJWKClientConnectionError:
-        raise HTTPException(status_code=503, detail="Kimlik doğrulama servisine ulaşılamadı")
-    except jwt.PyJWTError:
+        raise HTTPException(
+            status_code=503,
+            detail="Supabase kimlik doğrulama servisine ulaşılamadı",
+        )
+
+    except jwt.PyJWTError as e:
+        print(f"JWT doğrulama hatası: {type(e).__name__}: {e}")
         raise unauthorized("Geçersiz token")
 
-    # "sub" (subject): token'ın sahibi olan kullanıcının UUID'si
-    return claims["sub"]
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        print(f"Beklenmeyen kimlik doğrulama hatası: {type(e).__name__}: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail="Kimlik doğrulama sırasında beklenmeyen bir hata oluştu",
+        )

@@ -1,14 +1,28 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-class AssessmentScreen extends StatelessWidget {
+import '../../../app/router/app_routes.dart';
+import '../data/assessment_repository.dart';
+import 'assessment_questions_screen.dart';
+
+class AssessmentScreen extends ConsumerStatefulWidget {
   const AssessmentScreen({super.key});
 
+  @override
+  ConsumerState<AssessmentScreen> createState() =>
+      _AssessmentScreenState();
+}
+
+class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
   static const Color background = Color(0xFF0A1A20);
   static const Color surface = Color(0xFF11272F);
   static const Color accent = Color(0xFF8FC8D0);
   static const Color primaryText = Color(0xFFE8F1F2);
   static const Color secondaryText = Color(0xFF9DB4BA);
+
+  bool _isStarting = false;
 
   static const List<Map<String, dynamic>> skills = [
     {
@@ -26,22 +40,55 @@ class AssessmentScreen extends StatelessWidget {
       'description': 'Okuduğunu anlama',
       'icon': Icons.chrome_reader_mode_outlined,
     },
-    {
-      'name': 'Listening',
-      'description': 'Dinlediğini anlama',
-      'icon': Icons.headphones,
-    },
-    {
-      'name': 'Writing',
-      'description': 'Yazılı anlatım becerisi',
-      'icon': Icons.edit_note,
-    },
-    {
-      'name': 'Speaking',
-      'description': 'Konuşma ve sözlü iletişim',
-      'icon': Icons.mic_none,
-    },
   ];
+
+  Future<void> _startAssessment() async {
+    if (_isStarting) return;
+
+    setState(() {
+      _isStarting = true;
+    });
+
+    try {
+      final repository = ref.read(assessmentRepositoryProvider);
+      final response = await repository.startAssessment();
+
+      final sessionId = response['session_id']?.toString();
+
+      if (sessionId == null || sessionId.isEmpty) {
+        throw Exception('Test oturumu oluşturulamadı.');
+      }
+
+      if (!mounted) return;
+
+      final completed = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => AssessmentQuestionsScreen(
+            sessionId: sessionId,
+          ),
+        ),
+      );
+      if (completed == true && mounted) {
+        // The completed assessment is persisted by the backend; return to the app.
+        context.go(AppRoutes.home);
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Test başlatılamadı: $e'),
+          backgroundColor: Colors.red.shade800,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isStarting = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +128,7 @@ class AssessmentScreen extends StatelessWidget {
               ),
               const SizedBox(height: 28),
               const Text(
-                'Değerlendirilecek 6 bileşen',
+                'Değerlendirilecek 3 beceri',
                 style: TextStyle(
                   color: primaryText,
                   fontSize: 18,
@@ -93,7 +140,7 @@ class AssessmentScreen extends StatelessWidget {
                 child: ListView.separated(
                   itemCount: skills.length,
                   separatorBuilder: (_, _) =>
-    const SizedBox(height: 12),
+                      const SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     final skill = skills[index];
 
@@ -166,7 +213,8 @@ class AssessmentScreen extends StatelessWidget {
                       child: Text(
                         'Her beceri ayrı değerlendirilecek. '
                         'Sonuçların A1–C2 seviyeleriyle '
-                        'ilişkilendirilecek.',
+                        'ilişkilendirilecek. Bu testte Grammar, '
+                        'Vocabulary ve Reading becerileri ölçülür.',
                         style: TextStyle(
                           color: primaryText,
                           fontSize: 13,
@@ -182,21 +230,33 @@ class AssessmentScreen extends StatelessWidget {
                 width: double.infinity,
                 height: 54,
                 child: ElevatedButton(
-                  onPressed: null,
+                  onPressed: _isStarting ? null : _startAssessment,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: accent,
+                    disabledBackgroundColor: accent.withValues(
+                      alpha: 0.5,
+                    ),
                     foregroundColor: background,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  child: const Text(
-                    'Test hazırlık aşamasında',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  child: _isStarting
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: background,
+                          ),
+                        )
+                      : const Text(
+                          'Teste Başla',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                 ),
               ),
             ],

@@ -39,6 +39,7 @@ dependencies:
   shared_preferences: ^2.5.6
   supabase_flutter: ^2.18.3
   flutter_dotenv: ^6.0.2
+  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:

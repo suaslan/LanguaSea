@@ -13,18 +13,29 @@
 # Her bölümün endpoint'leri ayrı dosyada durur ve burada uygulamaya eklenir:
 # - assessments.py: seviye testi
 
-from fastapi import FastAPI  # FastAPI kütüphanesinden uygulama sınıfını alıyoruz
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.assessments import router as assessments_router
+from app.profiles import router as profiles_router
 
-app = FastAPI(title="LanguaSea API")  # Uygulamamız; bütün endpoint'ler bu nesneye eklenir
+app = FastAPI(title="LanguaSea API")
 
-# Seviye testi endpoint'lerini uygulamaya ekle
+# Flutter Web'in yerel geliştirme sunucusundan gelen isteklere izin ver.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origin_regex=r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Seviye testi endpoint'leri
 app.include_router(assessments_router)
+app.include_router(profiles_router)
 
 
-# "/" (ana adres) adresine gelen GET isteklerine bu fonksiyon cevap verir.
 @app.get("/")
 def merhaba():
-    # Sözlük döndürüyoruz; FastAPI bunu otomatik olarak JSON'a çevirir.
     return {"mesaj": "Merhaba LanguaSea!"}

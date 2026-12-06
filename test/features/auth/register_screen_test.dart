@@ -1,42 +1,47 @@
-﻿import 'package:flutter/material.dart';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/features/auth/presentation/register_screen.dart';
 
+import 'support/fake_supabase.dart';
+
 void main() {
+  setUpAll(FakeSupabaseAuth.initialize);
+  setUp(FakeSupabaseAuth.reset);
+
   Future<void> openRegister(WidgetTester tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: RegisterScreen(),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(const MaterialApp(home: RegisterScreen()));
   }
 
-  Future<void> fillValidForm(
+  Future<void> enterForm(
     WidgetTester tester, {
-    String email = 'test@example.com',
-    String password = '123456',
-    String confirmPassword = '123456',
+    String name = 'Sudenaz Akdaş',
+    String email = 'learner@example.com',
+    String password = 'secret123',
+    String confirmPassword = 'secret123',
   }) async {
     final fields = find.byType(TextFormField);
-
-    await tester.enterText(fields.at(0), 'Sudenaz Akdaş');
-    await tester.enterText(fields.at(1), email);
-    await tester.enterText(fields.at(2), password);
-    await tester.enterText(fields.at(3), confirmPassword);
-
-    await tester.pumpAndSettle();
+    for (final entry in <(int, String)>[
+      (0, name),
+      (1, email),
+      (2, password),
+      (3, confirmPassword),
+    ]) {
+      await tester.ensureVisible(fields.at(entry.$1));
+      await tester.enterText(fields.at(entry.$1), entry.$2);
+    }
   }
 
-  Future<void> submitForm(WidgetTester tester) async {
-    final button = find.text('Kay\u0131t Ol');
+  Future<void> submit(WidgetTester tester) async {
+    final button = find.widgetWithText(FilledButton, 'Kayıt Ol');
     await tester.ensureVisible(button);
     await tester.tap(button);
     await tester.pumpAndSettle();
   }
 
   group('RegisterScreen', () {
-    testWidgets('kayıt ekranını ve form alanlarını gösterir', (tester) async {
+    testWidgets('renders the current account form and terms requirement', (tester) async {
       await openRegister(tester);
 
       expect(find.text('LanguaSea'), findsOneWidget);
@@ -44,121 +49,112 @@ void main() {
       expect(find.text('Ad Soyad'), findsOneWidget);
       expect(find.text('E-posta adresi'), findsOneWidget);
       expect(find.text('Şifre'), findsOneWidget);
-      expect(find.text('Şifre Tekrar'), findsOneWidget);
-      expect(find.text('Kay\u0131t Ol'), findsOneWidget);
+      expect(find.text('Şifre Tekrarı'), findsOneWidget);
+      expect(find.text('Kullanım koşullarını ve gizlilik politikasını kabul ediyorum.'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Kayıt Ol'), findsOneWidget);
+      expect(find.byType(TextFormField), findsNWidgets(4));
     });
 
-    testWidgets('boş alanlar için doğrulama hataları gösterir', (tester) async {
+    testWidgets('shows all required-field validation messages', (tester) async {
       await openRegister(tester);
-      await submitForm(tester);
+      await submit(tester);
 
       expect(find.text('Adınızı ve soyadınızı girin.'), findsOneWidget);
       expect(find.text('E-posta adresinizi girin.'), findsOneWidget);
-      expect(find.text('Şifrenizi girin.'), findsOneWidget);
+      expect(find.text('Şifre oluşturun.'), findsOneWidget);
       expect(find.text('Şifrenizi tekrar girin.'), findsOneWidget);
+      expect(FakeSupabaseAuth.requests, isEmpty);
     });
 
-    testWidgets('geçersiz e-posta adresini kabul etmez', (tester) async {
+    testWidgets('rejects an invalid email before calling Supabase', (tester) async {
       await openRegister(tester);
+      await enterForm(tester, email: 'invalid-address');
+      await submit(tester);
 
-      await fillValidForm(
-        tester,
-        email: 'gecersiz-email',
-      );
-
-      await submitForm(tester);
-
-      expect(
-        find.text('Geçerli bir e-posta adresi girin.'),
-        findsOneWidget,
-      );
+      expect(find.text('Geçerli bir e-posta adresi girin.'), findsOneWidget);
+      expect(FakeSupabaseAuth.requests, isEmpty);
     });
 
-    testWidgets('6 karakterden kısa şifreyi kabul etmez', (tester) async {
+    testWidgets('requires a six-character password', (tester) async {
       await openRegister(tester);
+      await enterForm(tester, password: '12345', confirmPassword: '12345');
+      await submit(tester);
 
-      await fillValidForm(
-        tester,
-        password: '12345',
-        confirmPassword: '12345',
-      );
-
-      await submitForm(tester);
-
-      expect(
-        find.text('Şifreniz en az 6 karakter olmalı.'),
-        findsOneWidget,
-      );
+      expect(find.text('Şifreniz en az 6 karakter olmalıdır.'), findsOneWidget);
+      expect(FakeSupabaseAuth.requests, isEmpty);
     });
 
-    testWidgets('eşleşmeyen şifreler için hata gösterir', (tester) async {
+    testWidgets('requires matching password fields', (tester) async {
       await openRegister(tester);
+      await enterForm(tester, confirmPassword: 'different123');
+      await submit(tester);
 
-      await fillValidForm(
-        tester,
-        password: '123456',
-        confirmPassword: '654321',
-      );
-
-      await submitForm(tester);
-
-      expect(
-        find.text('Şifreler birbiriyle eşleşmiyor.'),
-        findsOneWidget,
-      );
+      expect(find.text('Şifreler eşleşmiyor.'), findsOneWidget);
+      expect(FakeSupabaseAuth.requests, isEmpty);
     });
 
-    testWidgets('şifre görünürlüğü değiştirilebilir', (tester) async {
+    testWidgets('toggles visibility on the password field', (tester) async {
       await openRegister(tester);
+      final password = find.byType(TextFormField).at(2);
+      EditableText editablePassword() => tester.widget<EditableText>(
+            find.descendant(of: password, matching: find.byType(EditableText)),
+          );
 
-      final visibilityButton =
-          find.byIcon(Icons.visibility_off_outlined).first;
-
-      await tester.ensureVisible(visibilityButton);
-      await tester.tap(visibilityButton);
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byIcon(Icons.visibility_outlined),
-        findsOneWidget,
-      );
+      expect(editablePassword().obscureText, isTrue);
+      await tester.ensureVisible(password);
+      await tester.tap(find.descendant(of: password, matching: find.byType(IconButton)));
+      await tester.pump();
+      expect(editablePassword().obscureText, isFalse);
+      expect(tester.widget<EditableText>(find.descendant(
+        of: find.byType(TextFormField).at(3),
+        matching: find.byType(EditableText),
+      )).obscureText, isTrue);
     });
 
-    testWidgets('kullanım koşulları kabul edilmeden kayıt yapmaz',
-        (tester) async {
+    testWidgets('does not call Supabase until terms are accepted', (tester) async {
       await openRegister(tester);
+      await enterForm(tester);
+      await submit(tester);
 
-      await fillValidForm(tester);
-      await submitForm(tester);
-
-      expect(
-        find.text('Devam etmek için kullanım koşullarını kabul edin.'),
-        findsOneWidget,
-      );
+      expect(find.text('Devam etmek için kullanım koşullarını kabul edin.'), findsOneWidget);
+      expect(FakeSupabaseAuth.requests, isEmpty);
     });
 
-    testWidgets('geçerli bilgilerle kayıt demo mesajını gösterir',
-        (tester) async {
-      await openRegister(tester);
-
-      await fillValidForm(tester);
-
-      final termsCheckbox = find.byType(CheckboxListTile);
-
-await tester.ensureVisible(termsCheckbox);
-await tester.pumpAndSettle();
-
-await tester.tap(termsCheckbox);
-await tester.pumpAndSettle();
-
-      await submitForm(tester);
-
-      expect(
-        find.text(
-          'Kayıt servisi henüz bağlanmadı. Bu ekran şu an demo aşamasında.',
+    testWidgets('submits the registration and routes to login on success', (tester) async {
+      await tester.pumpWidget(
+        const AuthTestApp(
+          initialLocation: '/register',
+          screens: {'/register': RegisterScreen()},
         ),
-        findsOneWidget,
       );
+      await enterForm(tester);
+      await tester.ensureVisible(find.byType(CheckboxListTile));
+      await tester.tap(find.byType(CheckboxListTile));
+      await tester.pumpAndSettle();
+      await submit(tester);
+
+      expect(find.text('route:/login'), findsOneWidget);
+      expect(find.text('Kayıt başarılı! E-posta adresinizi kontrol edin.'), findsOneWidget);
+      expect(FakeSupabaseAuth.requests, hasLength(1));
+      expect(FakeSupabaseAuth.requests.single.url.path, '/auth/v1/signup');
+      final requestBody = jsonDecode(FakeSupabaseAuth.requests.single.body) as Map<String, dynamic>;
+      expect(requestBody['email'], 'learner@example.com');
+      expect(requestBody['password'], 'secret123');
+      expect(requestBody['data']['full_name'], 'Sudenaz Akdaş');
+    });
+
+    testWidgets('shows Supabase registration errors for valid form data', (tester) async {
+      FakeSupabaseAuth.signUpStatus = 400;
+      FakeSupabaseAuth.errorMessage = 'User already registered';
+      await openRegister(tester);
+      await enterForm(tester);
+      await tester.ensureVisible(find.byType(CheckboxListTile));
+      await tester.tap(find.byType(CheckboxListTile));
+      await tester.pumpAndSettle();
+      await submit(tester);
+
+      expect(find.text('User already registered'), findsOneWidget);
+      expect(FakeSupabaseAuth.requests.single.url.path, '/auth/v1/signup');
     });
   });
 }

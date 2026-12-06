@@ -1,5 +1,7 @@
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -22,6 +24,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _acceptedTerms = false;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -32,27 +35,72 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void _submitForm() {
-    final isValid = _formKey.currentState!.validate();
+  Future<void> _submitForm() async {
+    if (_isLoading) return;
 
     if (!_acceptedTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Devam etmek için kullanım koşullarını kabul edin.'),
+          content: Text(
+            'Devam etmek için kullanım koşullarını kabul edin.',
+          ),
         ),
       );
       return;
     }
 
-    if (!isValid) return;
+    if (!_formKey.currentState!.validate()) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Kayıt servisi henüz bağlanmadı. Bu ekran şu an demo aşamasında.',
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      await Supabase.instance.client.auth.signUp(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+        data: {
+          'full_name': _nameController.text.trim(),
+        },
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Kayıt başarılı! E-posta adresinizi kontrol edin.',
+          ),
         ),
-      ),
-    );
+      );
+
+      context.go(AppRoutes.login);
+    } on AuthException catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.message),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Kayıt sırasında beklenmeyen bir hata oluştu.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -61,7 +109,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       backgroundColor: const Color(0xFF0A1A20),
       body: Stack(
         children: [
-          const Positioned.fill(child: _AuthOceanBackground()),
+          const Positioned.fill(
+            child: _AuthOceanBackground(),
+          ),
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -171,6 +221,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             controller: _nameController,
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.name],
             style: const TextStyle(color: AppColors.ink),
             decoration: _inputDecoration(
               hint: 'Adınızı ve soyadınızı girin',
@@ -180,6 +231,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
               if (value == null || value.trim().isEmpty) {
                 return 'Adınızı ve soyadınızı girin.';
               }
+
+              if (value.trim().length < 2) {
+                return 'Adınız en az 2 karakter olmalıdır.';
+              }
+
               return null;
             },
           ),
@@ -190,6 +246,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.email],
             style: const TextStyle(color: AppColors.ink),
             decoration: _inputDecoration(
               hint: 'ornek@email.com',
@@ -199,9 +256,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
               if (value == null || value.trim().isEmpty) {
                 return 'E-posta adresinizi girin.';
               }
+
               if (!_isValidEmail(value.trim())) {
                 return 'Geçerli bir e-posta adresi girin.';
               }
+
               return null;
             },
           ),
@@ -212,9 +271,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
             controller: _passwordController,
             obscureText: _obscurePassword,
             textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.newPassword],
             style: const TextStyle(color: AppColors.ink),
             decoration: _inputDecoration(
-              hint: 'En az 6 karakter',
+              hint: 'Şifrenizi oluşturun',
               icon: Icons.lock_outline_rounded,
             ).copyWith(
               suffixIcon: IconButton(
@@ -225,45 +285,48 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 },
                 icon: Icon(
                   _obscurePassword
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
+                      ? Icons.visibility_off_rounded
+                      : Icons.visibility_rounded,
                   color: AppColors.inkMuted,
                 ),
               ),
             ),
             validator: (value) {
               if (value == null || value.isEmpty) {
-                return 'Şifrenizi girin.';
+                return 'Şifre oluşturun.';
               }
+
               if (value.length < 6) {
-                return 'Şifreniz en az 6 karakter olmalı.';
+                return 'Şifreniz en az 6 karakter olmalıdır.';
               }
+
               return null;
             },
           ),
           const SizedBox(height: 16),
-          _fieldLabel('Şifre Tekrar'),
+          _fieldLabel('Şifre Tekrarı'),
           const SizedBox(height: 8),
           TextFormField(
             controller: _confirmPasswordController,
             obscureText: _obscureConfirmPassword,
             textInputAction: TextInputAction.done,
-            onFieldSubmitted: (_) => _submitForm(),
+            autofillHints: const [AutofillHints.newPassword],
             style: const TextStyle(color: AppColors.ink),
             decoration: _inputDecoration(
               hint: 'Şifrenizi tekrar girin',
-              icon: Icons.lock_reset_rounded,
+              icon: Icons.lock_outline_rounded,
             ).copyWith(
               suffixIcon: IconButton(
                 onPressed: () {
                   setState(() {
-                    _obscureConfirmPassword = !_obscureConfirmPassword;
+                    _obscureConfirmPassword =
+                        !_obscureConfirmPassword;
                   });
                 },
                 icon: Icon(
                   _obscureConfirmPassword
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
+                      ? Icons.visibility_off_rounded
+                      : Icons.visibility_rounded,
                   color: AppColors.inkMuted,
                 ),
               ),
@@ -272,9 +335,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
               if (value == null || value.isEmpty) {
                 return 'Şifrenizi tekrar girin.';
               }
+
               if (value != _passwordController.text) {
-                return 'Şifreler birbiriyle eşleşmiyor.';
+                return 'Şifreler eşleşmiyor.';
               }
+
               return null;
             },
           ),
@@ -286,11 +351,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildTermsCheckbox() {
     return CheckboxListTile(
       value: _acceptedTerms,
-      onChanged: (value) {
-        setState(() {
-          _acceptedTerms = value ?? false;
-        });
-      },
+      onChanged: _isLoading
+          ? null
+          : (value) {
+              setState(() {
+                _acceptedTerms = value ?? false;
+              });
+            },
       controlAffinity: ListTileControlAffinity.leading,
       contentPadding: EdgeInsets.zero,
       activeColor: const Color(0xFF4FC1CF),
@@ -309,7 +376,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return SizedBox(
       height: 54,
       child: FilledButton(
-        onPressed: _submitForm,
+        onPressed: _isLoading ? null : _submitForm,
         style: FilledButton.styleFrom(
           backgroundColor: const Color(0xFF4FC1CF),
           foregroundColor: const Color(0xFF0A1A20),
@@ -317,17 +384,42 @@ class _RegisterScreenState extends State<RegisterScreen> {
             borderRadius: BorderRadius.circular(14),
           ),
         ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              'Kayıt Ol',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-            SizedBox(width: 9),
-            Icon(Icons.arrow_forward_rounded, size: 20),
-          ],
-        ),
+        child: _isLoading
+            ? const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 19,
+                    height: 19,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Color(0xFF0A1A20),
+                    ),
+                  ),
+                  SizedBox(width: 10),
+                  Text(
+                    'Hesap oluşturuluyor...',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              )
+            : const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'Kayıt Ol',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(width: 9),
+                  Icon(Icons.arrow_forward_rounded, size: 20),
+                ],
+              ),
       ),
     );
   }
@@ -359,7 +451,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _fieldLabel(String label) {
     return Text(
       label,
-      style: AppTypography.fieldLabel.copyWith(color: Colors.white),
+      style: AppTypography.fieldLabel.copyWith(
+        color: Colors.white,
+      ),
     );
   }
 
@@ -385,7 +479,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFB8D5DC)),
+        borderSide: const BorderSide(
+          color: Color(0xFFB8D5DC),
+        ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -396,11 +492,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.error),
+        borderSide: const BorderSide(
+          color: AppColors.error,
+        ),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.error, width: 2),
+        borderSide: const BorderSide(
+          color: AppColors.error,
+          width: 2,
+        ),
       ),
     );
   }

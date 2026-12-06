@@ -1,426 +1,254 @@
-
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-class OnboardingScreen extends StatefulWidget {
+import '../../../app/router/app_routes.dart';
+import '../data/profile_repository.dart';
+
+class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
   @override
-  State<OnboardingScreen> createState() => _OnboardingScreenState();
+  ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen> {
+class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
+  static const _background = Color(0xFF0A1A20);
+  static const _surface = Color(0xFF11272F);
+  static const _accent = Color(0xFF8FC8D0);
+  static const _text = Color(0xFFE8F1F2);
+  static const _muted = Color(0xFF9DB4BA);
+  static const _goals = <String, String>{
+    'daily': 'Günlük yaşam',
+    'business': 'İş hayatı',
+    'academic': 'Akademik gelişim',
+    'general': 'Genel gelişim',
+  };
+  static const _levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+  final _customMinutesController = TextEditingController();
+  final Set<String> _selectedGoals = {};
   int _step = 0;
-
-  String? _goal;
-  String? _dailyTime;
+  int? _selectedMinutes = 15;
+  bool _customMinutes = false;
+  String _language = 'tr';
   String? _level;
+  bool _isSaving = false;
+  String? _error;
 
-  static const int _totalSteps = 5;
+  int? get _minutes => _customMinutes
+      ? int.tryParse(_customMinutesController.text.trim())
+      : _selectedMinutes;
 
-  final Color background = const Color(0xFF0A1A20);
-  final Color surface = const Color(0xFF11272F);
-  final Color accent = const Color(0xFF8FC8D0);
-  final Color primaryText = const Color(0xFFE8F1F2);
-  final Color secondaryText = const Color(0xFF9DB4BA);
+  bool get _canContinue {
+    if (_step == 0) return _selectedGoals.isNotEmpty;
+    if (_step == 1) {
+      final value = _minutes;
+      return value != null && value >= 5 && value <= 240;
+    }
+    return true;
+  }
 
-  void _next() {
-    if (_step < _totalSteps - 1) {
+  @override
+  void dispose() {
+    _customMinutesController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_isSaving || _minutes == null) return;
+    setState(() {
+      _isSaving = true;
+      _error = null;
+    });
+    try {
+      final profile = await ref.read(profileRepositoryProvider).saveOnboarding(
+            learningGoals: _selectedGoals.toList(),
+            dailyMinutes: _minutes!,
+            preferredLanguage: _language,
+            selfAssessedLevel: _level,
+          );
+      if (!mounted) return;
+      context.go(profile.needsAssessment ? AppRoutes.assessment : AppRoutes.home);
+    } catch (error) {
+      if (!mounted) return;
       setState(() {
-        _step++;
+        _error = 'Kaydedilemedi. Bağlantını kontrol edip tekrar dene. ($error)';
+        _isSaving = false;
       });
-    } else {
-      context.go('/home');
     }
   }
 
-  void _back() {
-    if (_step > 0) {
-      setState(() {
-        _step--;
-      });
-    }
-  }
-
-  Widget _option(
-    String title,
-    String? selected,
-    ValueChanged<String> onTap,
-  ) {
-    final isSelected = selected == title;
-
-    return GestureDetector(
-      onTap: () => onTap(title),
-      child: Container(
-        width: double.infinity,
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? accent.withValues(alpha: 0.15)
-              : surface,
+  Widget _choice(String title, bool selected, VoidCallback onTap, {String? subtitle}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: selected ? _accent.withValues(alpha: 0.14) : _surface,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isSelected ? accent : Colors.white24,
-            width: isSelected ? 1.5 : 1,
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 58),
+            padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 13),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: selected ? _accent : Colors.white24, width: selected ? 1.5 : 1),
+            ),
+            child: Row(children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: const TextStyle(color: _text, fontSize: 16)),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 3),
+                  Text(subtitle, style: const TextStyle(color: _muted, fontSize: 13)),
+                ],
+              ])),
+              Icon(selected ? Icons.check_circle : Icons.circle_outlined,
+                  color: selected ? _accent : _muted),
+            ]),
           ),
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  color: primaryText,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
+      ),
+    );
+  }
+
+  String _levelDescription(String level) => switch (level) {
+        'A1' => 'Başlangıç',
+        'A2' => 'Temel',
+        'B1' => 'Orta',
+        'B2' => 'Orta üstü',
+        'C1' => 'İleri',
+        _ => 'Yetkin',
+      };
+
+  Widget _content() {
+    late final String title;
+    late final String subtitle;
+    late final List<Widget> choices;
+    switch (_step) {
+      case 0:
+        title = 'İngilizce öğrenme amacın ne?';
+        subtitle = 'Birden fazla seçenek belirleyebilirsin.';
+        choices = _goals.entries.map((entry) => _choice(
+              entry.value,
+              _selectedGoals.contains(entry.key),
+              () => setState(() => _selectedGoals.contains(entry.key)
+                  ? _selectedGoals.remove(entry.key)
+                  : _selectedGoals.add(entry.key)),
+            )).toList();
+      case 1:
+        title = 'Günde ne kadar çalışmak istersin?';
+        subtitle = 'Özel süre 5–240 dakika arasında olabilir.';
+        choices = [
+          for (final minutes in [10, 15, 30, 60])
+            _choice('$minutes dakika', !_customMinutes && _selectedMinutes == minutes,
+                () => setState(() { _customMinutes = false; _selectedMinutes = minutes; })),
+          _choice('Özel süre', _customMinutes,
+              () => setState(() { _customMinutes = true; _selectedMinutes = null; })),
+          if (_customMinutes)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: TextField(
+                controller: _customMinutesController,
+                keyboardType: TextInputType.number,
+                onChanged: (_) => setState(() {}),
+                style: const TextStyle(color: _text),
+                decoration: InputDecoration(
+                  labelText: 'Dakika',
+                  helperText: '5 ile 240 arasında bir sayı gir.',
+                  labelStyle: const TextStyle(color: _muted),
+                  helperStyle: const TextStyle(color: _muted),
+                  filled: true,
+                  fillColor: _surface,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 ),
               ),
             ),
-            Icon(
-              isSelected
-                  ? Icons.check_circle
-                  : Icons.circle_outlined,
-              color: isSelected ? accent : secondaryText,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _button(String text, VoidCallback? onPressed) {
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: accent,
-          foregroundColor: background,
-          disabledBackgroundColor: accent.withValues(alpha: 0.25),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        child: Text(
-          text,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _content() {
-    switch (_step) {
-      case 0:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Spacer(),
-            Text(
-              'LanguaSea',
-              style: TextStyle(
-                color: accent,
-                fontSize: 38,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'Dil öğrenme yolculuğuna hoş geldin.',
-              style: TextStyle(
-                color: primaryText,
-                fontSize: 27,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Sana özel bir öğrenme deneyimi oluşturmak için '
-              'birkaç kısa soruyla başlayalım.',
-              style: TextStyle(
-                color: secondaryText,
-                fontSize: 16,
-                height: 1.6,
-              ),
-            ),
-            const Spacer(),
-            _button('Keşfe başla', _next),
-          ],
-        );
-
-      case 1:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 35),
-            Text(
-              'Hangi dili öğrenmek istiyorsun?',
-              style: TextStyle(
-                color: primaryText,
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'İngilizce öğrenmeye başlayabilirsin.',
-              style: TextStyle(
-                color: secondaryText,
-                fontSize: 15,
-              ),
-            ),
-            const SizedBox(height: 30),
-            _option('İngilizce', 'İngilizce', (_) {}),
-            const Spacer(),
-            _button('Devam et', _next),
-          ],
-        );
-
+        ];
       case 2:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 24),
-            Text(
-              'İngilizce öğrenme amacın ne?',
-              style: TextStyle(
-                color: primaryText,
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.zero,
-                children: [
-                  ...[
-                    'Genel dil gelişimi',
-                    'Akademik eğitim',
-                    'Kariyer ve iş hayatı',
-                    'Seyahat ve günlük iletişim',
-                    'Sınavlara hazırlık',
-                  ].map(
-                    (item) => _option(
-                      item,
-                      _goal,
-                      (value) {
-                        setState(() {
-                          _goal = value;
-                        });
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            _button(
-              'Devam et',
-              _goal == null ? null : _next,
-            ),
-          ],
-        );
-
-      case 3:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 24),
-            Text(
-              'Günde ne kadar zaman ayırabilirsin?',
-              style: TextStyle(
-                color: primaryText,
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Sana uygun bir çalışma temposu belirleyelim.',
-              style: TextStyle(
-                color: secondaryText,
-                fontSize: 15,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.zero,
-                children: [
-                  ...[
-                    '5-10 dakika',
-                    '15-20 dakika',
-                    '30 dakika',
-                    '45 dakika ve üzeri',
-                  ].map(
-                    (item) => _option(
-                      item,
-                      _dailyTime,
-                      (value) {
-                        setState(() {
-                          _dailyTime = value;
-                        });
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            _button(
-              'Devam et',
-              _dailyTime == null ? null : _next,
-            ),
-          ],
-        );
-
-      case 4:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 24),
-            Text(
-              'İngilizce seviyeni nasıl tanımlarsın?',
-              style: TextStyle(
-                color: primaryText,
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Bu seçim başlangıç profilini oluşturmamıza yardımcı olacak. '
-              'Daha sonra test sonucuna göre güncellenebilir.',
-              style: TextStyle(
-                color: secondaryText,
-                fontSize: 15,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.zero,
-                children: [
-                  ...[
-                    'A1 - Başlangıç',
-                    'A2 - Temel',
-                    'B1 - Orta',
-                    'B2 - Orta üstü',
-                    'C1 - İleri',
-                    'C2 - Yetkin',
-                  ].map(
-                    (item) => _option(
-                      item,
-                      _level,
-                      (value) {
-                        setState(() {
-                          _level = value;
-                        });
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  GestureDetector(
-                    onTap: () {
-                      context.push('/assessment');
-                    },
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: accent),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Seviyemi bilmiyorum',
-                              style: TextStyle(
-                                color: primaryText,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          Icon(
-                            Icons.arrow_forward,
-                            color: accent,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            _button(
-              'Onboarding’i tamamla',
-              () => context.go('/home'),
-            ),
-          ],
-        );
-
+        title = 'Açıklamaları hangi dilde görmek istersin?';
+        subtitle = 'Bu tercih öğrenme açıklamalarında kullanılır.';
+        choices = [
+          _choice('Türkçe', _language == 'tr', () => setState(() => _language = 'tr')),
+          _choice('English', _language == 'en', () => setState(() => _language = 'en')),
+        ];
       default:
-        return const SizedBox.shrink();
+        title = 'İngilizce seviyen hangisi?';
+        subtitle = 'Bilmiyorsan testle seviyeni belirleyebilirsin.';
+        choices = [
+          for (final level in _levels)
+            _choice(level, _level == level, () => setState(() => _level = level),
+                subtitle: _levelDescription(level)),
+          _choice('Seviyemi bilmiyorum', _level == null,
+              () => setState(() => _level = null), subtitle: 'Seviye testine geç'),
+        ];
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: const TextStyle(color: _text, fontSize: 26, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      Text(subtitle, style: const TextStyle(color: _muted, fontSize: 15)),
+      const SizedBox(height: 24),
+      Expanded(child: ListView(padding: EdgeInsets.zero, children: choices)),
+    ]);
+  }
+
+  void _continue() {
+    if (!_canContinue) return;
+    if (_step < 3) {
+      setState(() => _step++);
+    } else {
+      _save();
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: background,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-          child: Column(
-            children: [
-              if (_step > 0) ...[
-                Row(
-                  children: [
-                    IconButton(
-                      onPressed: _back,
-                      icon: Icon(
-                        Icons.arrow_back,
-                        color: primaryText,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${_step + 1} / $_totalSteps',
-                      style: TextStyle(
-                        color: secondaryText,
-                      ),
-                    ),
-                  ],
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: _background,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
+            child: Column(children: [
+              Row(children: [
+                IconButton(
+                  onPressed: _step == 0 || _isSaving ? null : () => setState(() => _step--),
+                  icon: const Icon(Icons.arrow_back, color: _text),
                 ),
-                const SizedBox(height: 12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: LinearProgressIndicator(
-                    value: (_step + 1) / _totalSteps,
-                    minHeight: 5,
-                    backgroundColor: surface,
-                    color: accent,
-                  ),
-                ),
+                Expanded(child: LinearProgressIndicator(
+                  value: (_step + 1) / 4,
+                  minHeight: 5,
+                  backgroundColor: _surface,
+                  color: _accent,
+                  borderRadius: BorderRadius.circular(5),
+                )),
+                const SizedBox(width: 12),
+                Text('${_step + 1} / 4', style: const TextStyle(color: _muted)),
+              ]),
+              const SizedBox(height: 28),
+              Expanded(child: _content()),
+              if (_error != null) ...[
+                Text(_error!, style: const TextStyle(color: Color(0xFFFFB4AB))),
+                const SizedBox(height: 10),
               ],
-              Expanded(
-                child: _content(),
+              SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: ElevatedButton(
+                  onPressed: _isSaving || !_canContinue ? null : _continue,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _accent,
+                    foregroundColor: _background,
+                    disabledBackgroundColor: _accent.withValues(alpha: 0.4),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  child: _isSaving
+                      ? const SizedBox(width: 22, height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text(_step == 3 ? 'Kaydet ve devam et' : 'Devam et',
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                ),
               ),
-            ],
+            ]),
           ),
         ),
-      ),
-    );
-  }
+      );
 }

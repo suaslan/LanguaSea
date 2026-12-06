@@ -8,6 +8,7 @@ class AppRoutes {
   static const String forgotPassword = '/forgot-password';
   static const String onboarding = '/onboarding';
   static const String assessment = '/assessment';
+  static const String assessmentResult = '/assessment-result';
   static const String home = '/home';
   static const String profile = '/profile';
 }

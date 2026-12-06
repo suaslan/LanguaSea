@@ -1,5 +1,7 @@
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -9,12 +11,15 @@ class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
 
   @override
-  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+  State<ForgotPasswordScreen> createState() =>
+      _ForgotPasswordScreenState();
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
+
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -22,16 +27,57 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  void _submitForm() {
+  Future<void> _submitForm() async {
+    if (_isLoading) return;
+
     if (!_formKey.currentState!.validate()) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Şifre yenileme servisi henüz bağlanmadı. Bu ekran şu an demo aşamasında.',
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      await Supabase.instance.client.auth.resetPasswordForEmail(
+        _emailController.text.trim(),
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Şifre sıfırlama bağlantısı e-posta adresinize gönderildi. '
+            'Gelen kutunuzu kontrol edin.',
+          ),
+          duration: Duration(seconds: 5),
         ),
-      ),
-    );
+      );
+    } on AuthException catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.message),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Şifre sıfırlama sırasında beklenmeyen bir hata oluştu.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -40,7 +86,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       backgroundColor: const Color(0xFF0A1A20),
       body: Stack(
         children: [
-          const Positioned.fill(child: _ForgotOceanBackground()),
+          const Positioned.fill(
+            child: _ForgotOceanBackground(),
+          ),
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -60,7 +108,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           alignment: Alignment.centerLeft,
                           child: IconButton(
                             tooltip: 'Geri',
-                            onPressed: () => context.go(AppRoutes.login),
+                            onPressed: _isLoading
+                                ? null
+                                : () => context.go(AppRoutes.login),
                             icon: const Icon(
                               Icons.arrow_back_rounded,
                               color: Colors.white,
@@ -78,21 +128,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         ),
                         const SizedBox(height: 22),
                         const Text(
-                          'Şifreni mi unuttun?',
+                          'Şifreni sıfırlamana yardımcı olalım.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontFamily: AppTypography.headingFont,
-                            fontSize: 27,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'E-posta adresini gir. Şifreni yenilemen için sana yardımcı olalım.',
-                          textAlign: TextAlign.center,
-                          style: AppTypography.body.copyWith(
-                            color: const Color(0xFFB8D5DC),
+                            color: Color(0xFFB8D5DC),
                             fontSize: 14,
                             height: 1.5,
                           ),
@@ -104,7 +143,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         const SizedBox(height: 24),
                         Center(
                           child: TextButton.icon(
-                            onPressed: () => context.go(AppRoutes.login),
+                            onPressed: _isLoading
+                                ? null
+                                : () => context.go(AppRoutes.login),
                             icon: const Icon(
                               Icons.arrow_back_rounded,
                               size: 18,
@@ -180,14 +221,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         children: [
           Text(
             'E-posta adresi',
-            style: AppTypography.fieldLabel.copyWith(color: Colors.white),
+            style: AppTypography.fieldLabel.copyWith(
+              color: Colors.white,
+            ),
           ),
           const SizedBox(height: 9),
           TextFormField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.email],
             onFieldSubmitted: (_) => _submitForm(),
+            enabled: !_isLoading,
             style: const TextStyle(color: AppColors.ink),
             decoration: _inputDecoration(),
             validator: (value) {
@@ -230,7 +275,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFB8D5DC)),
+        borderSide: const BorderSide(
+          color: Color(0xFFB8D5DC),
+        ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -241,11 +288,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.error),
+        borderSide: const BorderSide(
+          color: AppColors.error,
+        ),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.error, width: 2),
+        borderSide: const BorderSide(
+          color: AppColors.error,
+          width: 2,
+        ),
       ),
     );
   }
@@ -254,7 +306,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return SizedBox(
       height: 54,
       child: FilledButton(
-        onPressed: _submitForm,
+        onPressed: _isLoading ? null : _submitForm,
         style: FilledButton.styleFrom(
           backgroundColor: const Color(0xFF4FC1CF),
           foregroundColor: const Color(0xFF0A1A20),
@@ -262,17 +314,42 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             borderRadius: BorderRadius.circular(14),
           ),
         ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              'Sıfırlama Bağlantısı Gönder',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-            ),
-            SizedBox(width: 8),
-            Icon(Icons.send_rounded, size: 19),
-          ],
-        ),
+        child: _isLoading
+            ? const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 19,
+                    height: 19,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Color(0xFF0A1A20),
+                    ),
+                  ),
+                  SizedBox(width: 10),
+                  Text(
+                    'Gönderiliyor...',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              )
+            : const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'Sıfırlama Bağlantısı Gönder',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  Icon(Icons.send_rounded, size: 19),
+                ],
+              ),
       ),
     );
   }

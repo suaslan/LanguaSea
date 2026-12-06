@@ -44,6 +44,10 @@ create table user_profiles (
     check (learning_goals <@ array['daily', 'business', 'academic', 'general']),
   daily_minutes smallint check (daily_minutes between 5 and 240),
   preferred_language text not null default 'tr',
+  self_assessed_level text check (
+    self_assessed_level is null or self_assessed_level in ('A1', 'A2', 'B1', 'B2', 'C1', 'C2')
+  ),
+  onboarding_completed boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

@@ -1,5 +1,7 @@
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -18,6 +20,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -26,16 +29,46 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _submitForm() {
+  Future<void> _submitForm() async {
     if (!_formKey.currentState!.validate()) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Giriş servisi henüz bağlanmadı. Bu ekran şu an demo aşamasında.',
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      await Supabase.instance.client.auth.signInWithPassword(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+
+      if (!mounted) return;
+
+      context.go(AppRoutes.splash);
+    } on AuthException catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.message),
+          backgroundColor: AppColors.error,
         ),
-      ),
-    );
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Giriş sırasında beklenmeyen bir hata oluştu.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -191,32 +224,26 @@ class _LoginScreenState extends State<LoginScreen> {
           _fieldLabel('Şifre'),
           const SizedBox(height: 9),
           TextFormField(
-            key: const Key('password-field'),
             controller: _passwordController,
             obscureText: _obscurePassword,
             textInputAction: TextInputAction.done,
-            onFieldSubmitted: (_) => _submitForm(),
             style: const TextStyle(color: AppColors.ink),
             decoration: _inputDecoration(
               hint: 'Şifrenizi girin',
               icon: Icons.lock_outline_rounded,
             ).copyWith(
               suffixIcon: IconButton(
-                key: const Key('password-visibility-button'),
-                tooltip: _obscurePassword
-                    ? 'Şifreyi göster'
-                    : 'Şifreyi gizle',
+                icon: Icon(
+                  _obscurePassword
+                      ? Icons.visibility_off_rounded
+                      : Icons.visibility_rounded,
+                  color: AppColors.inkMuted,
+                ),
                 onPressed: () {
                   setState(() {
                     _obscurePassword = !_obscurePassword;
                   });
                 },
-                icon: Icon(
-                  _obscurePassword
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  color: AppColors.inkMuted,
-                ),
               ),
             ),
             validator: (value) {
@@ -225,7 +252,7 @@ class _LoginScreenState extends State<LoginScreen> {
               }
 
               if (value.length < 6) {
-                return 'Şifreniz en az 6 karakter olmalı.';
+                return 'Şifreniz en az 6 karakter olmalıdır.';
               }
 
               return null;
@@ -315,7 +342,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return SizedBox(
       height: 54,
       child: FilledButton(
-        onPressed: _submitForm,
+        onPressed: _isLoading ? null : _submitForm,
         style: FilledButton.styleFrom(
           backgroundColor: const Color(0xFF4FC1CF),
           foregroundColor: const Color(0xFF0A1A20),
@@ -323,20 +350,42 @@ class _LoginScreenState extends State<LoginScreen> {
             borderRadius: BorderRadius.circular(14),
           ),
         ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              'Giriş Yap',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
+        child: _isLoading
+            ? const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 19,
+                    height: 19,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Color(0xFF0A1A20),
+                    ),
+                  ),
+                  SizedBox(width: 10),
+                  Text(
+                    'Giriş yapılıyor...',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              )
+            : const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'Giriş Yap',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(width: 9),
+                  Icon(Icons.arrow_forward_rounded, size: 20),
+                ],
               ),
-            ),
-            SizedBox(width: 9),
-            Icon(Icons.arrow_forward_rounded, size: 20),
-          ],
-        ),
       ),
     );
   }
