@@ -28,6 +28,14 @@ class FakeSupabaseAuth {
     );
   }
 
+  static Future<void> pumpWidget(WidgetTester tester, Widget widget) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(widget);
+  }
+
   static void reset() {
     requests.clear();
     signInStatus = 400;
@@ -53,16 +61,19 @@ class FakeSupabaseAuth {
       );
     }
     if (path.endsWith('/recover')) {
-      return _response(recoveryStatus, recoveryStatus < 400 ? {} : _errorResponse);
+      return _response(
+        recoveryStatus,
+        recoveryStatus < 400 ? {} : _errorResponse,
+      );
     }
 
     return _response(404, {'msg': 'Unexpected fake Supabase request: $path'});
   }
 
   static Map<String, dynamic> get _errorResponse => {
-        'code': 'invalid_credentials',
-        'msg': errorMessage,
-      };
+    'code': 'invalid_credentials',
+    'msg': errorMessage,
+  };
 
   static const _user = <String, dynamic>{
     'id': 'test-user-id',
@@ -70,19 +81,22 @@ class FakeSupabaseAuth {
     'role': 'authenticated',
     'email': 'learner@example.com',
     'created_at': '2026-01-01T00:00:00Z',
-    'app_metadata': <String, dynamic>{'provider': 'email', 'providers': ['email']},
+    'app_metadata': <String, dynamic>{
+      'provider': 'email',
+      'providers': ['email'],
+    },
     'user_metadata': <String, dynamic>{},
   };
 
   static Map<String, dynamic> get _userResponse => _user;
 
   static Map<String, dynamic> get _sessionResponse => {
-        'access_token': 'fake-access-token',
-        'refresh_token': 'fake-refresh-token',
-        'token_type': 'bearer',
-        'expires_in': 3600,
-        'user': _user,
-      };
+    'access_token': 'fake-access-token',
+    'refresh_token': 'fake-refresh-token',
+    'token_type': 'bearer',
+    'expires_in': 3600,
+    'user': _user,
+  };
 
   static http.Response _response(int statusCode, Map<String, dynamic> body) =>
       http.Response(
@@ -110,10 +124,16 @@ class _AuthTestAppState extends State<AuthTestApp> {
   late final GoRouter _router = GoRouter(
     initialLocation: widget.initialLocation,
     routes: [
-      for (final path in const ['/login', '/register', '/forgot-password', '/splash'])
+      for (final path in const [
+        '/login',
+        '/register',
+        '/forgot-password',
+        '/splash',
+      ])
         GoRoute(
           path: path,
-          builder: (context, state) => widget.screens[path] ??
+          builder: (context, state) =>
+              widget.screens[path] ??
               Scaffold(body: Center(child: Text('route:$path'))),
         ),
     ],
@@ -126,7 +146,8 @@ class _AuthTestAppState extends State<AuthTestApp> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp.router(routerConfig: _router);
+  Widget build(BuildContext context) =>
+      MaterialApp.router(routerConfig: _router);
 }
 
 class _MemoryAuthStorage extends GotrueAsyncStorage {

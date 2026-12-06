@@ -1,14 +1,18 @@
-﻿
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:frontend/features/onboarding/data/profile.dart';
+import 'package:frontend/features/onboarding/data/profile_repository.dart';
 import 'package:frontend/features/onboarding/presentation/onboarding_screen.dart';
 
 void main() {
   group('OnboardingScreen', () {
     late GoRouter router;
+    late FakeProfileRepository profileRepository;
 
     Future<void> openOnboarding(WidgetTester tester) async {
+      profileRepository = FakeProfileRepository();
       router = GoRouter(
         initialLocation: '/onboarding',
         routes: [
@@ -18,93 +22,88 @@ void main() {
           ),
           GoRoute(
             path: '/assessment',
-            builder: (context, state) => const Scaffold(
-              body: Center(child: Text('Assessment ekranı')),
-            ),
+            builder: (context, state) =>
+                const Scaffold(body: Center(child: Text('Assessment ekranı'))),
           ),
           GoRoute(
             path: '/home',
-            builder: (context, state) => const Scaffold(
-              body: Center(child: Text('Ana Sayfa')),
-            ),
+            builder: (context, state) =>
+                const Scaffold(body: Center(child: Text('Ana Sayfa'))),
           ),
         ],
       );
 
       await tester.pumpWidget(
-        MaterialApp.router(routerConfig: router),
+        ProviderScope(
+          overrides: [
+            profileRepositoryProvider.overrideWithValue(profileRepository),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
       );
-
       await tester.pumpAndSettle();
-
       addTearDown(router.dispose);
     }
 
-    Future<void> goToGoalSelection(WidgetTester tester) async {
-      await tester.tap(find.text('Keşfe başla'));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('Hangi dili öğrenmek istiyorsun?'),
-        findsOneWidget,
-      );
-
+    Future<void> continueStep(WidgetTester tester) async {
       await tester.tap(find.text('Devam et'));
       await tester.pumpAndSettle();
+    }
+
+    Future<void> goToLanguageSelection(WidgetTester tester) async {
+      await tester.tap(find.text('Genel gelişim'));
+      await tester.pumpAndSettle();
+      await continueStep(tester);
+
+      expect(find.text('Günde ne kadar çalışmak istersin?'), findsOneWidget);
+      await continueStep(tester);
 
       expect(
-        find.text('İngilizce öğrenme amacın ne?'),
+        find.text('Açıklamaları hangi dilde görmek istersin?'),
         findsOneWidget,
       );
     }
 
     Future<void> goToLevelSelection(WidgetTester tester) async {
-      await goToGoalSelection(tester);
-
-      await tester.tap(find.text('Genel dil gelişimi'));
+      await goToLanguageSelection(tester);
+      await tester.tap(find.text('English'));
       await tester.pumpAndSettle();
+      await continueStep(tester);
 
-      await tester.tap(find.text('Devam et'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('15-20 dakika'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Devam et'));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('İngilizce seviyeni nasıl tanımlarsın?'),
-        findsOneWidget,
-      );
+      expect(find.text('İngilizce seviyen hangisi?'), findsOneWidget);
     }
 
-    testWidgets('hoş geldin ekranını gösterir', (tester) async {
+    Future<void> saveOnboarding(WidgetTester tester) async {
+      await tester.tap(find.text('Kaydet ve devam et'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('onboarding doğrudan İngilizce öğrenme hedefiyle başlar', (
+      tester,
+    ) async {
       await openOnboarding(tester);
 
-      expect(find.text('LanguaSea'), findsOneWidget);
-      expect(find.text('Keşfe başla'), findsOneWidget);
+      expect(find.text('İngilizce öğrenme amacın ne?'), findsOneWidget);
+      expect(find.text('Genel gelişim'), findsOneWidget);
     });
 
-    testWidgets('hedef dil olarak İngilizce gösterilir', (tester) async {
+    testWidgets('açıklama dili İngilizce olarak seçilebilir', (tester) async {
       await openOnboarding(tester);
+      await goToLanguageSelection(tester);
 
-      await tester.tap(find.text('Keşfe başla'));
+      expect(find.text('Türkçe'), findsOneWidget);
+      expect(find.text('English'), findsOneWidget);
+
+      await tester.tap(find.text('English'));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Hangi dili öğrenmek istiyorsun?'),
-        findsOneWidget,
-      );
-
-      expect(find.text('İngilizce'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle), findsOneWidget);
     });
 
     testWidgets('öğrenme amacı seçilebilir', (tester) async {
       await openOnboarding(tester);
-      await goToGoalSelection(tester);
 
-      await tester.tap(find.text('Genel dil gelişimi'));
+      await tester.tap(find.text('Genel gelişim'));
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.check_circle), findsOneWidget);
@@ -112,85 +111,121 @@ void main() {
 
     testWidgets('günlük çalışma süresi seçilebilir', (tester) async {
       await openOnboarding(tester);
-      await goToGoalSelection(tester);
-
-      await tester.tap(find.text('Genel dil gelişimi'));
+      await tester.tap(find.text('Genel gelişim'));
       await tester.pumpAndSettle();
+      await continueStep(tester);
 
-      await tester.tap(find.text('Devam et'));
-      await tester.pumpAndSettle();
+      expect(find.text('Günde ne kadar çalışmak istersin?'), findsOneWidget);
+      expect(find.text('10 dakika'), findsOneWidget);
+      expect(find.text('15 dakika'), findsOneWidget);
+      expect(find.text('30 dakika'), findsOneWidget);
+      expect(find.text('60 dakika'), findsOneWidget);
 
-      expect(
-        find.text('Günde ne kadar zaman ayırabilirsin?'),
-        findsOneWidget,
-      );
-
-      await tester.tap(find.text('15-20 dakika'));
+      await tester.tap(find.text('30 dakika'));
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.check_circle), findsOneWidget);
     });
 
     testWidgets('altı CEFR seviyesi gösterilir', (tester) async {
-  await openOnboarding(tester);
-  await goToLevelSelection(tester);
+      await openOnboarding(tester);
+      await goToLevelSelection(tester);
 
-  final levels = [
-    'A1 - Başlangıç',
-    'A2 - Temel',
-    'B1 - Orta',
-    'B2 - Orta üstü',
-    'C1 - İleri',
-    'C2 - Yetkin',
-  ];
-
-  for (final level in levels) {
-    await tester.scrollUntilVisible(
-      find.text(level),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-
-    expect(find.text(level), findsOneWidget);
-  }
-});
+      for (final level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']) {
+        await tester.scrollUntilVisible(
+          find.text(level),
+          200,
+          scrollable: find.byType(Scrollable).last,
+        );
+        expect(find.text(level), findsOneWidget);
+      }
+      expect(find.text('Seviyemi bilmiyorum'), findsOneWidget);
+    });
 
     testWidgets('kullanıcı İngilizce seviyesini seçebilir', (tester) async {
       await openOnboarding(tester);
       await goToLevelSelection(tester);
 
-      await tester.ensureVisible(find.text('B1 - Orta'));
-      await tester.tap(find.text('B1 - Orta'));
+      await tester.ensureVisible(find.text('B1'));
+      await tester.tap(find.text('B1'));
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.check_circle), findsOneWidget);
     });
 
-    testWidgets('seviyesini bilmeyen kullanıcı assessment ekranına gider',
-    (tester) async {
-  await openOnboarding(tester);
-  await goToLevelSelection(tester);
-
-  await tester.scrollUntilVisible(
-    find.text('Seviyemi bilmiyorum'),
-    200,
-    scrollable: find.byType(Scrollable).last,
-  );
-
-  await tester.tap(find.text('Seviyemi bilmiyorum'));
-  await tester.pumpAndSettle();
-
-  expect(find.text('Assessment ekranı'), findsOneWidget);
-});
-    testWidgets('seviye seçmeden onboarding tamamlanabilir',
-        (tester) async {
+    testWidgets('seviyesini bilmeyen kullanıcı assessment ekranına gider', (
+      tester,
+    ) async {
       await openOnboarding(tester);
       await goToLevelSelection(tester);
 
-      await tester.tap(find.text('Onboarding’i tamamla'));
+      await tester.drag(find.byType(ListView), const Offset(0, -250));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Seviyemi bilmiyorum'));
+      await tester.pumpAndSettle();
+      await saveOnboarding(tester);
 
-      expect(find.text('Ana Sayfa'), findsOneWidget);
+      expect(find.text('Assessment ekranı'), findsOneWidget);
+      expect(profileRepository.saveCalls, 1);
+      expect(profileRepository.savedLearningGoals, ['general']);
+      expect(profileRepository.savedDailyMinutes, 15);
+      expect(profileRepository.savedPreferredLanguage, 'en');
+      expect(profileRepository.savedSelfAssessedLevel, isNull);
+    });
+
+    testWidgets('seviye seçmeden onboarding kaydedilebilir', (tester) async {
+      await openOnboarding(tester);
+      await goToLevelSelection(tester);
+      await saveOnboarding(tester);
+
+      expect(find.text('Assessment ekranı'), findsOneWidget);
+      expect(profileRepository.saveCalls, 1);
+      expect(profileRepository.savedSelfAssessedLevel, isNull);
     });
   });
+}
+
+class FakeProfileRepository implements ProfileRepository {
+  int saveCalls = 0;
+  List<String>? savedLearningGoals;
+  int? savedDailyMinutes;
+  String? savedPreferredLanguage;
+  String? savedSelfAssessedLevel;
+
+  @override
+  Future<Profile> getMyProfile() async => _profile();
+
+  @override
+  Future<Profile> saveOnboarding({
+    required List<String> learningGoals,
+    required int dailyMinutes,
+    required String preferredLanguage,
+    required String? selfAssessedLevel,
+  }) async {
+    saveCalls++;
+    savedLearningGoals = List.of(learningGoals);
+    savedDailyMinutes = dailyMinutes;
+    savedPreferredLanguage = preferredLanguage;
+    savedSelfAssessedLevel = selfAssessedLevel;
+    return _profile(
+      learningGoals: learningGoals,
+      dailyMinutes: dailyMinutes,
+      preferredLanguage: preferredLanguage,
+      selfAssessedLevel: selfAssessedLevel,
+    );
+  }
+
+  Profile _profile({
+    List<String> learningGoals = const [],
+    int dailyMinutes = 15,
+    String preferredLanguage = 'tr',
+    String? selfAssessedLevel,
+  }) => Profile(
+    learningGoals: learningGoals,
+    dailyMinutes: dailyMinutes,
+    preferredLanguage: preferredLanguage,
+    selfAssessedLevel: selfAssessedLevel,
+    onboardingCompleted: true,
+    assessmentCompleted: false,
+  );
 }
