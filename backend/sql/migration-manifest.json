@@ -1,0 +1,42 @@
+{
+  "target": "Existing legacy PostgreSQL schema",
+  "safe_sequence": [
+    "20261207_add_onboarding_profile_fields.sql",
+    "20261208_add_writing_legacy_compatibility.sql",
+    "20261208_add_vocabulary_module.sql",
+    "20261208_add_ai_privacy_preference.sql"
+  ],
+  "conditional_steps": {
+    "20261207_add_onboarding_profile_fields.sql": "Apply only if metadata confirms either onboarding column or its check constraint is missing.",
+    "20261208_add_vocabulary_module.sql": "Before applying, confirm the legacy tables and indexed columns exist and review current RLS policies and API database role."
+  },
+  "excluded_from_safe_sequence": [
+    {
+      "file": "20261207_add_writing_module.sql",
+      "reason": "Assumes modern writing_tasks and writing_submissions columns; conflicts with the live legacy tables."
+    },
+    {
+      "file": "20261208_add_free_writing_tasks.sql",
+      "reason": "Assumes modern task columns, depends on a unique index from the excluded migration, and seeds 420-word C2 tasks."
+    },
+    {
+      "file": "20261208_add_writing_score_dimensions.sql",
+      "reason": "Redundant with the new writing_feedback definition and unsafe when an older feedback table is present."
+    },
+    {
+      "file": "20261207_backfill_completed_onboarding.sql",
+      "reason": "Updates existing user_profiles rows; requires separate data-change approval and a reviewed cohort."
+    }
+  ],
+  "ai_consent_rollout": {
+    "migration": "20261208_add_ai_privacy_preference.sql",
+    "environment_variable": "AI_WRITING_CONSENT_ENABLED",
+    "default": false,
+    "enable_only_after": [
+      "The migration is explicitly approved and applied.",
+      "Metadata confirms allow_ai_writing_evaluation exists and is nullable with no default.",
+      "The deployed API has passed migration-backed consent and ownership checks."
+    ]
+  },
+  "live_database_modified": false
+}

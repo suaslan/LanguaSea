@@ -1,26 +1,23 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../data/assessment_repository.dart';
-import 'assessment_questions_screen.dart';
 
 class AssessmentScreen extends ConsumerStatefulWidget {
   const AssessmentScreen({super.key});
 
   @override
-  ConsumerState<AssessmentScreen> createState() =>
-      _AssessmentScreenState();
+  ConsumerState<AssessmentScreen> createState() => _AssessmentScreenState();
 }
 
 class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
-  static const Color background = Color(0xFF0A1A20);
-  static const Color surface = Color(0xFF11272F);
-  static const Color accent = Color(0xFF8FC8D0);
-  static const Color primaryText = Color(0xFFE8F1F2);
-  static const Color secondaryText = Color(0xFF9DB4BA);
+  static const Color background = Color(0xFF071B26);
+  static const Color surface = Color(0xFF102D3A);
+  static const Color accent = Color(0xFF76D9D4);
+  static const Color primaryText = Color(0xFFE8F5F4);
+  static const Color secondaryText = Color(0xFFA4C4CA);
 
   bool _isStarting = false;
 
@@ -61,17 +58,9 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
 
       if (!mounted) return;
 
-      final completed = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          builder: (_) => AssessmentQuestionsScreen(
-            sessionId: sessionId,
-          ),
-        ),
-      );
-      if (completed == true && mounted) {
-        // The completed assessment is persisted by the backend; return to the app.
-        context.go(AppRoutes.home);
-      }
+      if (!mounted) return;
+
+      await context.push<void>(AppRoutes.assessmentQuestionsPath(sessionId));
     } catch (e) {
       if (!mounted) return;
 
@@ -102,10 +91,7 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
             children: [
               IconButton(
                 onPressed: () => Navigator.of(context).maybePop(),
-                icon: const Icon(
-                  Icons.arrow_back,
-                  color: primaryText,
-                ),
+                icon: const Icon(Icons.arrow_back, color: primaryText),
               ),
               const SizedBox(height: 20),
               const Text(
@@ -139,8 +125,7 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
               Expanded(
                 child: ListView.separated(
                   itemCount: skills.length,
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(height: 12),
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     final skill = skills[index];
 
@@ -149,9 +134,7 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
                       decoration: BoxDecoration(
                         color: surface,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: Colors.white12,
-                        ),
+                        border: Border.all(color: Colors.white12),
                       ),
                       child: Row(
                         children: [
@@ -163,8 +146,7 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
                           const SizedBox(width: 16),
                           Expanded(
                             child: Column(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   skill['name'] as String,
@@ -185,10 +167,7 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
                               ],
                             ),
                           ),
-                          const Icon(
-                            Icons.check_circle_outline,
-                            color: accent,
-                          ),
+                          const Icon(Icons.check_circle_outline, color: accent),
                         ],
                       ),
                     );
@@ -204,10 +183,7 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
                 ),
                 child: const Row(
                   children: [
-                    Icon(
-                      Icons.info_outline,
-                      color: accent,
-                    ),
+                    Icon(Icons.info_outline, color: accent),
                     SizedBox(width: 12),
                     Expanded(
                       child: Text(
@@ -233,9 +209,7 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
                   onPressed: _isStarting ? null : _startAssessment,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: accent,
-                    disabledBackgroundColor: accent.withValues(
-                      alpha: 0.5,
-                    ),
+                    disabledBackgroundColor: accent.withValues(alpha: 0.5),
                     foregroundColor: background,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),

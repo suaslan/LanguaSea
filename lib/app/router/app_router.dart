@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -13,6 +12,17 @@ import '../../features/auth/presentation/register_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/profile/presentation/profile_edit_screen.dart';
+import '../../features/skills/domain/skill_level.dart';
+import '../../features/skills/presentation/skill_detail_screen.dart';
+import '../../features/skills/presentation/skill_expedition_screen.dart';
+import '../../features/assessment/presentation/assessment_questions_screen.dart';
+import '../../features/writing/presentation/writing_task_detail_screen.dart';
+import '../../features/writing/presentation/writing_result_screen.dart';
+import '../../features/writing/presentation/writing_grammar_rule_screen.dart';
+import '../../features/vocabulary/presentation/vocabulary_review_screen.dart';
+import '../../features/vocabulary/presentation/vocabulary_history_screen.dart';
+import '../../features/vocabulary/presentation/vocabulary_screen.dart';
 import 'app_routes.dart';
 
 class GoRouterRefreshStream extends ChangeNotifier {
@@ -51,26 +61,31 @@ bool _hasActiveSession() {
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.splash,
 
-  refreshListenable: GoRouterRefreshStream(
-    _authStateChanges(),
-  ),
+  refreshListenable: GoRouterRefreshStream(_authStateChanges()),
 
   redirect: (context, state) {
     final isLoggedIn = _hasActiveSession();
 
     final currentPath = state.matchedLocation;
 
-    final isAuthRoute = currentPath == AppRoutes.login ||
+    final isAuthRoute =
+        currentPath == AppRoutes.login ||
         currentPath == AppRoutes.register ||
         currentPath == AppRoutes.forgotPassword;
 
-    final isProtectedRoute = currentPath == AppRoutes.home ||
-        currentPath == AppRoutes.profile ||
+    final isProtectedRoute =
+        currentPath == AppRoutes.home ||
+        currentPath.startsWith('/profile') ||
+        currentPath == AppRoutes.progress ||
         currentPath == AppRoutes.onboarding ||
         currentPath == AppRoutes.assessment ||
-        currentPath == AppRoutes.assessmentResult;
+        currentPath == AppRoutes.assessmentResult ||
+        currentPath.startsWith('/assessment/questions/') ||
+        currentPath.startsWith('/skills/') ||
+        currentPath.startsWith('/writing');
+    final isVocabularyRoute = currentPath.startsWith('/vocabulary');
 
-    if (!isLoggedIn && isProtectedRoute) {
+    if (!isLoggedIn && (isProtectedRoute || isVocabularyRoute)) {
       return AppRoutes.login;
     }
 
@@ -121,41 +136,93 @@ final GoRouter appRouter = GoRouter(
         child: const HomeScreen(),
         transitionDuration: const Duration(milliseconds: 300),
         reverseTransitionDuration: const Duration(milliseconds: 300),
-        transitionsBuilder: (
-          context,
-          animation,
-          secondaryAnimation,
-          child,
-        ) {
-          return FadeTransition(
-            opacity: animation,
-            child: child,
-          );
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(opacity: animation, child: child);
         },
       ),
     ),
     GoRoute(
       path: AppRoutes.profile,
-      builder: (context, state) =>
-          const PlaceholderScreen(title: 'Profil'),
+      builder: (context, state) => const HomeScreen(initialTab: 4),
+    ),
+    GoRoute(
+      path: AppRoutes.profileEdit,
+      builder: (context, state) => const ProfileEditScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.progress,
+      builder: (context, state) => const HomeScreen(initialTab: 3),
+    ),
+    GoRoute(
+      path: AppRoutes.skillDetail,
+      builder: (context, state) {
+        final skill = Skill.values.byName(state.pathParameters['skill']!);
+        return SkillDetailRouteScreen(skill: skill);
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.skillExpedition,
+      builder: (context, state) {
+        final skill = Skill.values.byName(state.pathParameters['skill']!);
+        return SkillExpeditionRouteScreen(skill: skill);
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.writing,
+      builder: (context, state) => const HomeScreen(initialTab: 1),
+    ),
+    GoRoute(
+      path: AppRoutes.writingTask,
+      builder: (context, state) => WritingTaskDetailScreen(
+        taskId: int.parse(state.pathParameters['taskId']!),
+        submissionId: state.uri.queryParameters['draftId'],
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.writingSubmission,
+      builder: (context, state) => WritingResultScreen(
+        submissionId: state.pathParameters['submissionId']!,
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.writingGrammarRule,
+      builder: (context, state) => WritingGrammarRuleScreen(
+        submissionId: state.pathParameters['submissionId']!,
+        correctionIndex: int.parse(state.pathParameters['correctionIndex']!),
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.vocabulary,
+      builder: (context, state) => const HomeScreen(initialTab: 2),
+    ),
+    GoRoute(
+      path: AppRoutes.vocabularyReview,
+      builder: (context, state) => const VocabularyReviewScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.vocabularyMine,
+      builder: (context, state) => const VocabularyListScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.vocabularyHistory,
+      builder: (context, state) => const VocabularyHistoryScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.assessmentQuestions,
+      builder: (context, state) => AssessmentQuestionsScreen(
+        sessionId: state.pathParameters['sessionId']!,
+      ),
     ),
   ],
 );
 
 class PlaceholderScreen extends StatelessWidget {
-  const PlaceholderScreen({
-    super.key,
-    required this.title,
-  });
+  const PlaceholderScreen({super.key, required this.title});
 
   final String title;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Text(title),
-      ),
-    );
+    return Scaffold(body: Center(child: Text(title)));
   }
 }

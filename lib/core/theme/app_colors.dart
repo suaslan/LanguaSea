@@ -1,26 +1,25 @@
-
 import 'package:flutter/material.dart';
 
 class AppColors {
   AppColors._();
 
-  // Light Theme
-  static const Color canvas = Color(0xFFF5F8F8);
-  static const Color surface = Color(0xFFFFFFFF);
+  static const Color canvas = Color(0xFF071B26);
+  static const Color surface = Color(0xFF102D3A);
+  static const Color surfaceLight = Color(0xFF163B48);
 
-  static const Color ink = Color(0xFF0E2A33);
-  static const Color inkMuted = Color(0xFF4B6670);
+  static const Color ink = Color(0xFFE8F5F4);
+  static const Color inkMuted = Color(0xFFA4C4CA);
 
-  static const Color accent = Color(0xFF0B7A8A);
-  static const Color onAccent = Color(0xFFFFFFFF);
-  static const Color accentSoft = Color(0xFFE6F3F4);
+  static const Color accent = Color(0xFF76D9D4);
+  static const Color onAccent = Color(0xFF071B26);
+  static const Color accentSoft = Color(0xFF163B48);
 
-  static const Color error = Color(0xFFB3261E);
+  static const Color error = Color(0xFFFF8A80);
   static const Color onError = Color(0xFFFFFFFF);
 
-  static const Color border = Color(0x1F0E2A33);
-  static const Color inputBorder = Color(0xFF6F8790);
-  static const Color track = Color(0xFFDCE6E8);
+  static const Color border = Color(0x336E9AA1);
+  static const Color inputBorder = Color(0xFF42616B);
+  static const Color track = Color(0xFF163B48);
 
   // CEFR Depth Colors
   static const List<Color> cefrDepth = [
@@ -31,5 +30,4 @@ class AppColors {
     Color(0xFF1F7886), // C1
     Color(0xFF0E2A33), // C2
   ];
-
 }

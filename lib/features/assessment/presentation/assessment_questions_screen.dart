@@ -1,16 +1,13 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../onboarding/data/profile_repository.dart';
 import '../data/assessment_repository.dart';
 
 class AssessmentQuestionsScreen extends ConsumerStatefulWidget {
-  const AssessmentQuestionsScreen({
-    super.key,
-    required this.sessionId,
-  });
+  const AssessmentQuestionsScreen({super.key, required this.sessionId});
 
   final String sessionId;
 
@@ -21,11 +18,11 @@ class AssessmentQuestionsScreen extends ConsumerStatefulWidget {
 
 class _AssessmentQuestionsScreenState
     extends ConsumerState<AssessmentQuestionsScreen> {
-  static const Color background = Color(0xFF0A1A20);
-  static const Color surface = Color(0xFF11272F);
-  static const Color accent = Color(0xFF8FC8D0);
-  static const Color primaryText = Color(0xFFE8F1F2);
-  static const Color secondaryText = Color(0xFF9DB4BA);
+  static const Color background = Color(0xFF071B26);
+  static const Color surface = Color(0xFF102D3A);
+  static const Color accent = Color(0xFF76D9D4);
+  static const Color primaryText = Color(0xFFE8F5F4);
+  static const Color secondaryText = Color(0xFFA4C4CA);
 
   List<Map<String, dynamic>> _questions = [];
   Map<int, Map<String, dynamic>> _passages = {};
@@ -54,8 +51,9 @@ class _AssessmentQuestionsScreenState
           .map((item) => Map<String, dynamic>.from(item as Map))
           .toList();
 
-      final passageList = (data['passages'] as List<dynamic>? ?? [])
-          .map((item) => Map<String, dynamic>.from(item as Map));
+      final passageList = (data['passages'] as List<dynamic>? ?? []).map(
+        (item) => Map<String, dynamic>.from(item as Map),
+      );
 
       if (questionList.isEmpty) {
         throw Exception('Test için henüz soru bulunamadı.');
@@ -81,11 +79,9 @@ class _AssessmentQuestionsScreenState
     }
   }
 
-  Map<String, dynamic> get _currentQuestion =>
-      _questions[_currentIndex];
+  Map<String, dynamic> get _currentQuestion => _questions[_currentIndex];
 
-  int get _currentQuestionId =>
-      (_currentQuestion['id'] as num).toInt();
+  int get _currentQuestionId => (_currentQuestion['id'] as num).toInt();
 
   List<dynamic> get _currentOptions =>
       _currentQuestion['options'] as List<dynamic>? ?? [];
@@ -182,13 +178,10 @@ class _AssessmentQuestionsScreenState
       }).toList();
 
       await repository.saveAnswers(widget.sessionId, answers);
-      await repository.finishAssessment(widget.sessionId);
-
-      final result = await repository.getResult(widget.sessionId);
+      final result = await repository.finishAssessment(widget.sessionId);
 
       if (!mounted) return;
-
-      if (!mounted) return;
+      ref.invalidate(myProfileProvider);
       context.go(AppRoutes.assessmentResult, extra: result);
     } catch (e) {
       if (!mounted) return;
@@ -197,9 +190,8 @@ class _AssessmentQuestionsScreenState
         _isFinishing = false;
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Test tamamlanamadı: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Test tamamlanamadı: $e')));
     }
   }
 
@@ -208,9 +200,7 @@ class _AssessmentQuestionsScreenState
     if (_isLoading) {
       return const Scaffold(
         backgroundColor: background,
-        body: Center(
-          child: CircularProgressIndicator(color: accent),
-        ),
+        body: Center(child: CircularProgressIndicator(color: accent)),
       );
     }
 
@@ -223,11 +213,7 @@ class _AssessmentQuestionsScreenState
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.error_outline,
-                  color: accent,
-                  size: 42,
-                ),
+                const Icon(Icons.error_outline, color: accent, size: 42),
                 const SizedBox(height: 16),
                 Text(
                   _error!,
@@ -270,11 +256,8 @@ class _AssessmentQuestionsScreenState
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       IconButton(
-                        onPressed: () => Navigator.of(context).maybePop(),
-                        icon: const Icon(
-                          Icons.close,
-                          color: primaryText,
-                        ),
+                        onPressed: () => context.pop(),
+                        icon: const Icon(Icons.close, color: primaryText),
                       ),
                       Text(
                         '${_currentIndex + 1} / ${_questions.length}',
@@ -299,8 +282,7 @@ class _AssessmentQuestionsScreenState
                       value: progress,
                       minHeight: 7,
                       backgroundColor: surface,
-                      valueColor:
-                          const AlwaysStoppedAnimation<Color>(accent),
+                      valueColor: const AlwaysStoppedAnimation<Color>(accent),
                     ),
                   ),
                 ],
@@ -389,17 +371,13 @@ class _AssessmentQuestionsScreenState
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: isSelected
-                                        ? accent
-                                        : secondaryText,
+                                    color: isSelected ? accent : secondaryText,
                                   ),
                                 ),
                                 child: Text(
                                   String.fromCharCode(65 + index),
                                   style: TextStyle(
-                                    color: isSelected
-                                        ? accent
-                                        : primaryText,
+                                    color: isSelected ? accent : primaryText,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -415,10 +393,7 @@ class _AssessmentQuestionsScreenState
                                 ),
                               ),
                               if (isSelected)
-                                const Icon(
-                                  Icons.check_circle,
-                                  color: accent,
-                                ),
+                                const Icon(Icons.check_circle, color: accent),
                             ],
                           ),
                         ),
@@ -462,8 +437,8 @@ class _AssessmentQuestionsScreenState
                       onPressed: _isFinishing
                           ? null
                           : _currentIndex == _questions.length - 1
-                              ? _finishAssessment
-                              : () => _goToQuestion(_currentIndex + 1),
+                          ? _finishAssessment
+                          : () => _goToQuestion(_currentIndex + 1),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: accent,
                         foregroundColor: background,
@@ -473,9 +448,7 @@ class _AssessmentQuestionsScreenState
                           ? const SizedBox(
                               width: 22,
                               height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
+                              child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : Text(
                               _currentIndex == _questions.length - 1

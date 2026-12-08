@@ -193,6 +193,9 @@ class FakeProfileRepository implements ProfileRepository {
   String? savedSelfAssessedLevel;
 
   @override
+  Future<void> setAiWritingConsent(bool allowed) => throw UnimplementedError();
+
+  @override
   Future<Profile> getMyProfile() async => _profile();
 
   @override

@@ -62,7 +62,28 @@ def require_in_progress(session):
 
 @router.post("", status_code=201)
 def start_assessment(user_id=Depends(get_current_user_id), db=Depends(get_db)):
-    # Yeni bir test oturumu başlatır.
+    profile = db.execute(
+        "select onboarding_completed from user_profiles where user_id = %s",
+        (user_id,),
+    ).fetchone()
+    if profile is None or not profile["onboarding_completed"]:
+        raise HTTPException(
+            status_code=409,
+            detail="Seviye testinden önce onboarding'i tamamlayın",
+        )
+
+    completed = db.execute(
+        "select exists (select 1 from assessment_sessions "
+        "where user_id = %s and status = 'completed') as completed",
+        (user_id,),
+    ).fetchone()
+    if completed["completed"]:
+        raise HTTPException(
+            status_code=409,
+            detail="Seviye testi daha önce tamamlanmış",
+        )
+
+    # Onboarding tamamlandıysa ve önceki bir sonuç yoksa yeni oturum başlat.
     session = db.execute(
         "insert into assessment_sessions (user_id) values (%s) "
         "returning id, status, started_at",

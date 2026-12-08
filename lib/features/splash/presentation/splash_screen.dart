@@ -21,8 +21,8 @@ class SplashScreen extends ConsumerStatefulWidget {
 class _SplashScreenState extends ConsumerState<SplashScreen>
     with TickerProviderStateMixin {
   Timer? _navigationTimer;
-  String? _startupError;
-  bool _checkingProfile = false;
+  String? _routingError;
+  bool _isRouting = false;
   late final AnimationController _raysController;
   late final AnimationController _brandController;
   late final AnimationController _sparkleController;
@@ -65,51 +65,54 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     unawaited(_sparkleController.repeat());
 
     _navigationTimer = Timer(const Duration(seconds: 3), () {
-      if (!mounted) return;
-
-      _resolveInitialRoute();
+      unawaited(_navigateFromSplash());
     });
   }
 
-  Future<void> _resolveInitialRoute() async {
-    if (_checkingProfile) return;
-    _checkingProfile = true;
-    setState(() => _startupError = null);
-    bool hasSession;
-    try {
-      hasSession = Supabase.instance.client.auth.currentSession != null;
-    } on AssertionError {
-      // Widget tests may build the router without initializing Supabase.
-      hasSession = false;
-    }
-    if (!hasSession) {
-      if (mounted) context.go(AppRoutes.login);
-      return;
-    }
+  Future<void> _navigateFromSplash() async {
+    if (!mounted || _isRouting) return;
+    setState(() {
+      _isRouting = true;
+      _routingError = null;
+    });
 
     try {
+      final session = Supabase.instance.client.auth.currentSession;
+      if (session == null) {
+        if (mounted) context.go(AppRoutes.login);
+        return;
+      }
+
       final profile = await ref.read(profileRepositoryProvider).getMyProfile();
       if (!mounted) return;
       final destination = !profile.onboardingCompleted
           ? AppRoutes.onboarding
           : profile.needsAssessment
-              ? AppRoutes.assessment
-              : AppRoutes.home;
+          ? AppRoutes.assessment
+          : AppRoutes.home;
       context.go(destination);
     } on ApiException catch (error) {
       if (!mounted) return;
       if (error.statusCode == 404) {
         context.go(AppRoutes.onboarding);
-      } else if (error.statusCode == 401) {
-        await Supabase.instance.client.auth.signOut();
-        if (mounted) context.go(AppRoutes.login);
-      } else {
-        setState(() => _startupError = error.message);
+        return;
       }
+      setState(() {
+        _routingError = 'Profil bilgileri yüklenemedi. ${error.message}';
+        _isRouting = false;
+      });
+    } on AuthException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _routingError = 'Oturum kontrol edilemedi. ${error.message}';
+        _isRouting = false;
+      });
     } catch (error) {
-      if (mounted) setState(() => _startupError = error.toString());
-    } finally {
-      _checkingProfile = false;
+      if (!mounted) return;
+      setState(() {
+        _routingError = 'Uygulama başlatılamadı. $error';
+        _isRouting = false;
+      });
     }
   }
 
@@ -244,31 +247,31 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                 );
               },
             ),
-            if (_startupError != null)
-              Center(
+            if (_routingError case final error?)
+              Positioned(
+                left: 24,
+                right: 24,
+                bottom: 36,
                 child: Container(
-                  margin: const EdgeInsets.all(24),
-                  padding: const EdgeInsets.all(22),
+                  padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0A1A20).withValues(alpha: 0.94),
+                    color: const Color(0xFF102D3A),
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFF8FC8D0)),
+                    border: Border.all(
+                      color: const Color(0xFF76D9D4).withValues(alpha: .3),
+                    ),
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        'Profil bilgilerine ulaşılamadı.',
-                        style: TextStyle(color: Colors.white, fontSize: 18),
+                      Text(
+                        error,
                         textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white),
                       ),
-                      const SizedBox(height: 8),
-                      Text(_startupError!,
-                          style: const TextStyle(color: Color(0xFFB8D5DC)),
-                          textAlign: TextAlign.center),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
                       FilledButton(
-                        onPressed: _resolveInitialRoute,
+                        onPressed: _isRouting ? null : _navigateFromSplash,
                         child: const Text('Tekrar dene'),
                       ),
                     ],
@@ -628,7 +631,7 @@ class _UnderwaterEffectsPainter extends CustomPainter {
         ),
     );
 
-        canvas.drawCircle(
+    canvas.drawCircle(
       center,
       radius,
       Paint()
@@ -644,7 +647,6 @@ class _UnderwaterEffectsPainter extends CustomPainter {
           ],
           const [0.0, 0.5, 1.0],
         ),
-
     );
 
     canvas.drawArc(

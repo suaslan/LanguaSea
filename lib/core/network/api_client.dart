@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'dart:convert';
 
@@ -7,8 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ApiClient {
-  ApiClient({http.Client? client})
-      : _client = client ?? http.Client();
+  ApiClient({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
 
@@ -38,36 +36,41 @@ class ApiClient {
   }
 
   Future<dynamic> get(String path) async {
-    final response = await _client.get(
-      Uri.parse('$_baseUrl$path'),
-      headers: await _headers(),
-    ).timeout(const Duration(seconds: 30));
+    final response = await _client
+        .get(Uri.parse('$_baseUrl$path'), headers: await _headers())
+        .timeout(const Duration(seconds: 30));
 
     return _handleResponse(response);
   }
 
-  Future<dynamic> post(
-    String path, {
-    Map<String, dynamic>? body,
-  }) async {
-    final response = await _client.post(
-      Uri.parse('$_baseUrl$path'),
-      headers: await _headers(),
-      body: body == null ? null : jsonEncode(body),
-    ).timeout(const Duration(seconds: 90));
+  Future<dynamic> post(String path, {Map<String, dynamic>? body}) async {
+    final response = await _client
+        .post(
+          Uri.parse('$_baseUrl$path'),
+          headers: await _headers(),
+          body: body == null ? null : jsonEncode(body),
+        )
+        .timeout(const Duration(seconds: 90));
 
     return _handleResponse(response);
   }
 
-  Future<dynamic> put(
-    String path, {
-    required Map<String, dynamic> body,
-  }) async {
-    final response = await _client.put(
-      Uri.parse('$_baseUrl$path'),
-      headers: await _headers(),
-      body: jsonEncode(body),
-    ).timeout(const Duration(seconds: 30));
+  Future<dynamic> put(String path, {required Map<String, dynamic> body}) async {
+    final response = await _client
+        .put(
+          Uri.parse('$_baseUrl$path'),
+          headers: await _headers(),
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(seconds: 30));
+
+    return _handleResponse(response);
+  }
+
+  Future<dynamic> delete(String path) async {
+    final response = await _client
+        .delete(Uri.parse('$_baseUrl$path'), headers: await _headers())
+        .timeout(const Duration(seconds: 30));
 
     return _handleResponse(response);
   }
@@ -88,7 +91,9 @@ class ApiClient {
 
     throw ApiException(
       response.statusCode,
-      decoded is Map ? decoded['detail']?.toString() ?? 'API hatası' : 'API hatası',
+      decoded is Map
+          ? decoded['detail']?.toString() ?? 'API hatası'
+          : 'API hatası',
     );
   }
 
@@ -114,4 +119,3 @@ class ApiException implements Exception {
   @override
   String toString() => message;
 }
-

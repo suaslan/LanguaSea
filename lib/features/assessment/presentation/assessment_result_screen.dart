@@ -8,11 +8,11 @@ class AssessmentResultScreen extends StatelessWidget {
 
   final Map<String, dynamic> result;
 
-  static const _background = Color(0xFF0A1A20);
-  static const _surface = Color(0xFF11272F);
-  static const _accent = Color(0xFF8FC8D0);
-  static const _text = Color(0xFFE8F1F2);
-  static const _muted = Color(0xFF9DB4BA);
+  static const _background = Color(0xFF071B26);
+  static const _surface = Color(0xFF102D3A);
+  static const _accent = Color(0xFF76D9D4);
+  static const _text = Color(0xFFE8F5F4);
+  static const _muted = Color(0xFFA4C4CA);
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +38,11 @@ class AssessmentResultScreen extends StatelessWidget {
                   const Text(
                     'Seviye testin tamamlandı',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: _text, fontSize: 26, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: _text,
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   const Text(
@@ -50,17 +54,23 @@ class AssessmentResultScreen extends StatelessWidget {
                   Expanded(
                     child: results.isEmpty
                         ? const Center(
-                            child: Text('Sonuç bilgisi bulunamadı.',
-                                style: TextStyle(color: _muted)),
+                            child: Text(
+                              'Sonuç bilgisi bulunamadı.',
+                              style: TextStyle(color: _muted),
+                            ),
                           )
                         : ListView.separated(
                             itemCount: results.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 12),
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 12),
                             itemBuilder: (context, index) {
                               final item = results[index];
                               final skill = item['skill']?.toString() ?? '';
-                              final level = item['estimated_level']?.toString() ?? '—';
-                              final counts = item['correct_count'] != null && item['total_count'] != null
+                              final level =
+                                  item['estimated_level']?.toString() ?? '—';
+                              final counts =
+                                  item['correct_count'] != null &&
+                                      item['total_count'] != null
                                   ? '${item['correct_count']} / ${item['total_count']} doğru'
                                   : null;
                               return Container(
@@ -74,20 +84,37 @@ class AssessmentResultScreen extends StatelessWidget {
                                   children: [
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
-                                          Text(skill.toUpperCase(),
-                                              style: const TextStyle(color: _muted, fontSize: 13)),
+                                          Text(
+                                            skill.toUpperCase(),
+                                            style: const TextStyle(
+                                              color: _muted,
+                                              fontSize: 13,
+                                            ),
+                                          ),
                                           if (counts != null) ...[
                                             const SizedBox(height: 4),
-                                            Text(counts, style: const TextStyle(color: _muted, fontSize: 12)),
+                                            Text(
+                                              counts,
+                                              style: const TextStyle(
+                                                color: _muted,
+                                                fontSize: 12,
+                                              ),
+                                            ),
                                           ],
                                         ],
                                       ),
                                     ),
-                                    Text(level,
-                                        style: const TextStyle(
-                                            color: _accent, fontSize: 24, fontWeight: FontWeight.bold)),
+                                    Text(
+                                      level,
+                                      style: const TextStyle(
+                                        color: _accent,
+                                        fontSize: 24,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               );
@@ -95,10 +122,13 @@ class AssessmentResultScreen extends StatelessWidget {
                           ),
                   ),
                   Text(
-                    result['note']?.toString() ??
-                        'Bu sonuç tahmini CEFR düzeyidir; resmî sınav sonucu veya sertifika değildir.',
+                    result['note']?.toString() ?? 'Bu sonuç tahmini CEFR düzeyidir; resmî sınav sonucu veya sertifika değildir.',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: _muted, fontSize: 12, height: 1.5),
+                    style: const TextStyle(
+                      color: _muted,
+                      fontSize: 12,
+                      height: 1.5,
+                    ),
                   ),
                   const SizedBox(height: 18),
                   SizedBox(
@@ -108,10 +138,17 @@ class AssessmentResultScreen extends StatelessWidget {
                       style: FilledButton.styleFrom(
                         backgroundColor: _accent,
                         foregroundColor: _background,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
                       ),
-                      child: const Text('Ana sayfaya geç',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      child: const Text(
+                        'Ana sayfaya geç',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
                     ),
                   ),
                 ],

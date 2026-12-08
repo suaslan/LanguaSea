@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -41,9 +40,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!_acceptedTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Devam etmek için kullanım koşullarını kabul edin.',
-          ),
+          content: Text('Devam etmek için kullanım koşullarını kabul edin.'),
         ),
       );
       return;
@@ -59,18 +56,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
       await Supabase.instance.client.auth.signUp(
         email: _emailController.text.trim(),
         password: _passwordController.text,
-        data: {
-          'full_name': _nameController.text.trim(),
-        },
+        data: {'full_name': _nameController.text.trim()},
       );
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Kayıt başarılı! E-posta adresinizi kontrol edin.',
-          ),
+          content: Text('Kayıt başarılı! E-posta adresinizi kontrol edin.'),
         ),
       );
 
@@ -89,9 +82,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Kayıt sırasında beklenmeyen bir hata oluştu.',
-          ),
+          content: Text('Kayıt sırasında beklenmeyen bir hata oluştu.'),
         ),
       );
     } finally {
@@ -106,12 +97,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A1A20),
+      backgroundColor: AppColors.canvas,
       body: Stack(
         children: [
-          const Positioned.fill(
-            child: _AuthOceanBackground(),
-          ),
+          const Positioned.fill(child: _AuthOceanBackground()),
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -136,14 +125,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             fontFamily: AppTypography.headingFont,
                             fontSize: 27,
                             fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                            color: AppColors.ink,
                           ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           'Dil öğrenme yolculuğuna bizimle başla.',
                           style: AppTypography.body.copyWith(
-                            color: const Color(0xFFB8D5DC),
+                            color: AppColors.inkMuted,
                             fontSize: 14,
                           ),
                         ),
@@ -177,13 +166,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.09),
             shape: BoxShape.circle,
-            border: Border.all(
-              color: const Color(0xFF8BEAFF).withValues(alpha: 0.45),
-            ),
+            border: Border.all(color: AppColors.accent.withValues(alpha: 0.45)),
           ),
           child: const Icon(
             Icons.waves_rounded,
-            color: Color(0xFF8BEAFF),
+            color: AppColors.accent,
             size: 36,
           ),
         ),
@@ -194,14 +181,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
             fontFamily: AppTypography.headingFont,
             fontSize: 30,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: AppColors.ink,
             letterSpacing: 0.4,
           ),
         ),
         Text(
           'Explore a new world of language',
           style: AppTypography.secondary.copyWith(
-            color: const Color(0xFFB8D5DC),
+            color: AppColors.inkMuted,
             fontSize: 13,
           ),
         ),
@@ -273,24 +260,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.newPassword],
             style: const TextStyle(color: AppColors.ink),
-            decoration: _inputDecoration(
-              hint: 'Şifrenizi oluşturun',
-              icon: Icons.lock_outline_rounded,
-            ).copyWith(
-              suffixIcon: IconButton(
-                onPressed: () {
-                  setState(() {
-                    _obscurePassword = !_obscurePassword;
-                  });
-                },
-                icon: Icon(
-                  _obscurePassword
-                      ? Icons.visibility_off_rounded
-                      : Icons.visibility_rounded,
-                  color: AppColors.inkMuted,
+            decoration:
+                _inputDecoration(
+                  hint: 'Şifrenizi oluşturun',
+                  icon: Icons.lock_outline_rounded,
+                ).copyWith(
+                  suffixIcon: IconButton(
+                    onPressed: () {
+                      setState(() {
+                        _obscurePassword = !_obscurePassword;
+                      });
+                    },
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_off_rounded
+                          : Icons.visibility_rounded,
+                      color: AppColors.inkMuted,
+                    ),
+                  ),
                 ),
-              ),
-            ),
             validator: (value) {
               if (value == null || value.isEmpty) {
                 return 'Şifre oluşturun.';
@@ -312,25 +300,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
             textInputAction: TextInputAction.done,
             autofillHints: const [AutofillHints.newPassword],
             style: const TextStyle(color: AppColors.ink),
-            decoration: _inputDecoration(
-              hint: 'Şifrenizi tekrar girin',
-              icon: Icons.lock_outline_rounded,
-            ).copyWith(
-              suffixIcon: IconButton(
-                onPressed: () {
-                  setState(() {
-                    _obscureConfirmPassword =
-                        !_obscureConfirmPassword;
-                  });
-                },
-                icon: Icon(
-                  _obscureConfirmPassword
-                      ? Icons.visibility_off_rounded
-                      : Icons.visibility_rounded,
-                  color: AppColors.inkMuted,
+            decoration:
+                _inputDecoration(
+                  hint: 'Şifrenizi tekrar girin',
+                  icon: Icons.lock_outline_rounded,
+                ).copyWith(
+                  suffixIcon: IconButton(
+                    onPressed: () {
+                      setState(() {
+                        _obscureConfirmPassword = !_obscureConfirmPassword;
+                      });
+                    },
+                    icon: Icon(
+                      _obscureConfirmPassword
+                          ? Icons.visibility_off_rounded
+                          : Icons.visibility_rounded,
+                      color: AppColors.inkMuted,
+                    ),
+                  ),
                 ),
-              ),
-            ),
             validator: (value) {
               if (value == null || value.isEmpty) {
                 return 'Şifrenizi tekrar girin.';
@@ -360,12 +348,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
             },
       controlAffinity: ListTileControlAffinity.leading,
       contentPadding: EdgeInsets.zero,
-      activeColor: const Color(0xFF4FC1CF),
-      checkColor: const Color(0xFF0A1A20),
+      activeColor: AppColors.accent,
+      checkColor: AppColors.onAccent,
       title: Text(
         'Kullanım koşullarını ve gizlilik politikasını kabul ediyorum.',
         style: AppTypography.secondary.copyWith(
-          color: const Color(0xFFB8D5DC),
+          color: AppColors.inkMuted,
           fontSize: 12,
         ),
       ),
@@ -378,8 +366,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       child: FilledButton(
         onPressed: _isLoading ? null : _submitForm,
         style: FilledButton.styleFrom(
-          backgroundColor: const Color(0xFF4FC1CF),
-          foregroundColor: const Color(0xFF0A1A20),
+          backgroundColor: AppColors.accent,
+          foregroundColor: AppColors.onAccent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
@@ -393,16 +381,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     height: 19,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Color(0xFF0A1A20),
+                      color: AppColors.onAccent,
                     ),
                   ),
                   SizedBox(width: 10),
                   Text(
                     'Hesap oluşturuluyor...',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                   ),
                 ],
               )
@@ -411,10 +396,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 children: [
                   Text(
                     'Kayıt Ol',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                   ),
                   SizedBox(width: 9),
                   Icon(Icons.arrow_forward_rounded, size: 20),
@@ -430,16 +412,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
       children: [
         Text(
           'Zaten hesabın var mı?',
-          style: AppTypography.secondary.copyWith(
-            color: const Color(0xFFB8D5DC),
-          ),
+          style: AppTypography.secondary.copyWith(color: AppColors.inkMuted),
         ),
         TextButton(
           onPressed: () => context.go(AppRoutes.login),
           child: const Text(
             'Giriş Yap',
             style: TextStyle(
-              color: Color(0xFF8BEAFF),
+              color: AppColors.accent,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -451,9 +431,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _fieldLabel(String label) {
     return Text(
       label,
-      style: AppTypography.fieldLabel.copyWith(
-        color: Colors.white,
-      ),
+      style: AppTypography.fieldLabel.copyWith(color: AppColors.ink),
     );
   }
 
@@ -465,11 +443,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       hintText: hint,
       prefixIcon: Icon(icon, color: AppColors.inkMuted),
       filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 17,
-      ),
+      fillColor: AppColors.surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
       hintStyle: AppTypography.secondary.copyWith(
         color: AppColors.inkMuted.withValues(alpha: 0.75),
       ),
@@ -479,29 +454,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: Color(0xFFB8D5DC),
-        ),
+        borderSide: const BorderSide(color: AppColors.inputBorder),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: Color(0xFF4FC1CF),
-          width: 2,
-        ),
+        borderSide: const BorderSide(color: AppColors.accent, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: AppColors.error,
-        ),
+        borderSide: const BorderSide(color: AppColors.error),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: AppColors.error,
-          width: 2,
-        ),
+        borderSide: const BorderSide(color: AppColors.error, width: 2),
       ),
     );
   }
@@ -522,26 +487,18 @@ class _AuthOceanBackground extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF0A1A20),
+            AppColors.canvas,
             Color(0xFF0E3540),
             Color(0xFF0B5260),
-            Color(0xFF0A1A20),
+            AppColors.canvas,
           ],
           stops: [0, 0.38, 0.72, 1],
         ),
       ),
       child: Stack(
         children: [
-          Positioned(
-            top: -100,
-            right: -80,
-            child: _glowCircle(260),
-          ),
-          Positioned(
-            bottom: 80,
-            left: -110,
-            child: _glowCircle(230),
-          ),
+          Positioned(top: -100, right: -80, child: _glowCircle(260)),
+          Positioned(bottom: 80, left: -110, child: _glowCircle(230)),
           Positioned(
             top: 230,
             right: 28,
@@ -557,7 +514,7 @@ class _AuthOceanBackground extends StatelessWidget {
             child: Icon(
               Icons.circle_outlined,
               size: 22,
-              color: const Color(0xFF8BEAFF).withValues(alpha: 0.24),
+              color: AppColors.accent.withValues(alpha: 0.24),
             ),
           ),
         ],
@@ -571,10 +528,10 @@ class _AuthOceanBackground extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: const Color(0xFF4FC1CF).withValues(alpha: 0.08),
+        color: AppColors.accent.withValues(alpha: 0.08),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF4FC1CF).withValues(alpha: 0.08),
+            color: AppColors.accent.withValues(alpha: 0.08),
             blurRadius: 90,
             spreadRadius: 35,
           ),

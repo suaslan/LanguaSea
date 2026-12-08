@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -74,12 +73,10 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A1A20),
+      backgroundColor: AppColors.canvas,
       body: Stack(
         children: [
-          const Positioned.fill(
-            child: _OceanBackground(),
-          ),
+          const Positioned.fill(child: _OceanBackground()),
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -132,13 +129,11 @@ class _LoginScreenState extends State<LoginScreen> {
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.09),
             shape: BoxShape.circle,
-            border: Border.all(
-              color: const Color(0xFF8BEAFF).withValues(alpha: 0.45),
-            ),
+            border: Border.all(color: AppColors.accent.withValues(alpha: 0.45)),
           ),
           child: const Icon(
             Icons.waves_rounded,
-            color: Color(0xFF8BEAFF),
+            color: AppColors.accent,
             size: 42,
           ),
         ),
@@ -149,14 +144,14 @@ class _LoginScreenState extends State<LoginScreen> {
             fontFamily: AppTypography.headingFont,
             fontSize: 32,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: AppColors.ink,
             letterSpacing: 0.4,
           ),
         ),
         Text(
           'Explore a new world of language',
           style: AppTypography.secondary.copyWith(
-            color: const Color(0xFFB8D5DC),
+            color: AppColors.inkMuted,
             fontSize: 13,
           ),
         ),
@@ -174,7 +169,7 @@ class _LoginScreenState extends State<LoginScreen> {
             fontFamily: AppTypography.headingFont,
             fontSize: 27,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: AppColors.ink,
             height: 1.2,
           ),
         ),
@@ -182,7 +177,7 @@ class _LoginScreenState extends State<LoginScreen> {
         Text(
           'Dil öğrenme yolculuğuna kaldığın yerden devam et.',
           style: AppTypography.body.copyWith(
-            color: const Color(0xFFB8D5DC),
+            color: AppColors.inkMuted,
             fontSize: 14,
           ),
         ),
@@ -228,24 +223,25 @@ class _LoginScreenState extends State<LoginScreen> {
             obscureText: _obscurePassword,
             textInputAction: TextInputAction.done,
             style: const TextStyle(color: AppColors.ink),
-            decoration: _inputDecoration(
-              hint: 'Şifrenizi girin',
-              icon: Icons.lock_outline_rounded,
-            ).copyWith(
-              suffixIcon: IconButton(
-                icon: Icon(
-                  _obscurePassword
-                      ? Icons.visibility_off_rounded
-                      : Icons.visibility_rounded,
-                  color: AppColors.inkMuted,
+            decoration:
+                _inputDecoration(
+                  hint: 'Şifrenizi girin',
+                  icon: Icons.lock_outline_rounded,
+                ).copyWith(
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_off_rounded
+                          : Icons.visibility_rounded,
+                      color: AppColors.inkMuted,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _obscurePassword = !_obscurePassword;
+                      });
+                    },
+                  ),
                 ),
-                onPressed: () {
-                  setState(() {
-                    _obscurePassword = !_obscurePassword;
-                  });
-                },
-              ),
-            ),
             validator: (value) {
               if (value == null || value.isEmpty) {
                 return 'Şifrenizi girin.';
@@ -266,9 +262,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _fieldLabel(String label) {
     return Text(
       label,
-      style: AppTypography.fieldLabel.copyWith(
-        color: Colors.white,
-      ),
+      style: AppTypography.fieldLabel.copyWith(color: AppColors.ink),
     );
   }
 
@@ -280,11 +274,8 @@ class _LoginScreenState extends State<LoginScreen> {
       hintText: hint,
       prefixIcon: Icon(icon, color: AppColors.inkMuted),
       filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 17,
-      ),
+      fillColor: AppColors.surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
       hintStyle: AppTypography.secondary.copyWith(
         color: AppColors.inkMuted.withValues(alpha: 0.75),
       ),
@@ -294,29 +285,19 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: Color(0xFFB8D5DC),
-        ),
+        borderSide: const BorderSide(color: AppColors.inputBorder),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: Color(0xFF4FC1CF),
-          width: 2,
-        ),
+        borderSide: const BorderSide(color: AppColors.accent, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: AppColors.error,
-        ),
+        borderSide: const BorderSide(color: AppColors.error),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: AppColors.error,
-          width: 2,
-        ),
+        borderSide: const BorderSide(color: AppColors.error, width: 2),
       ),
     );
   }
@@ -329,7 +310,7 @@ class _LoginScreenState extends State<LoginScreen> {
         child: const Text(
           'Şifremi unuttum?',
           style: TextStyle(
-            color: Color(0xFF8BEAFF),
+            color: AppColors.accent,
             fontWeight: FontWeight.w600,
             fontSize: 14,
           ),
@@ -344,8 +325,8 @@ class _LoginScreenState extends State<LoginScreen> {
       child: FilledButton(
         onPressed: _isLoading ? null : _submitForm,
         style: FilledButton.styleFrom(
-          backgroundColor: const Color(0xFF4FC1CF),
-          foregroundColor: const Color(0xFF0A1A20),
+          backgroundColor: AppColors.accent,
+          foregroundColor: AppColors.onAccent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
@@ -359,16 +340,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     height: 19,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Color(0xFF0A1A20),
+                      color: AppColors.onAccent,
                     ),
                   ),
                   SizedBox(width: 10),
                   Text(
                     'Giriş yapılıyor...',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                   ),
                 ],
               )
@@ -377,10 +355,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   Text(
                     'Giriş Yap',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                   ),
                   SizedBox(width: 9),
                   Icon(Icons.arrow_forward_rounded, size: 20),
@@ -396,16 +371,14 @@ class _LoginScreenState extends State<LoginScreen> {
       children: [
         Text(
           'Henüz hesabın yok mu?',
-          style: AppTypography.secondary.copyWith(
-            color: const Color(0xFFB8D5DC),
-          ),
+          style: AppTypography.secondary.copyWith(color: AppColors.inkMuted),
         ),
         TextButton(
           onPressed: () => context.push(AppRoutes.register),
           child: const Text(
             'Kayıt Ol',
             style: TextStyle(
-              color: Color(0xFF8BEAFF),
+              color: AppColors.accent,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -426,26 +399,18 @@ class _OceanBackground extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF0A1A20),
+            Color(0xFF071B26),
             Color(0xFF0E3540),
             Color(0xFF0B5260),
-            Color(0xFF0A1A20),
+            Color(0xFF071B26),
           ],
           stops: [0, 0.38, 0.72, 1],
         ),
       ),
       child: Stack(
         children: [
-          Positioned(
-            top: -100,
-            right: -80,
-            child: _glowCircle(260),
-          ),
-          Positioned(
-            bottom: 80,
-            left: -110,
-            child: _glowCircle(230),
-          ),
+          Positioned(top: -100, right: -80, child: _glowCircle(260)),
+          Positioned(bottom: 80, left: -110, child: _glowCircle(230)),
           Positioned(
             top: 230,
             right: 28,
@@ -461,7 +426,7 @@ class _OceanBackground extends StatelessWidget {
             child: Icon(
               Icons.circle_outlined,
               size: 22,
-              color: const Color(0xFF8BEAFF).withValues(alpha: 0.24),
+              color: AppColors.accent.withValues(alpha: 0.24),
             ),
           ),
         ],
@@ -475,10 +440,10 @@ class _OceanBackground extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: const Color(0xFF4FC1CF).withValues(alpha: 0.08),
+        color: AppColors.accent.withValues(alpha: 0.08),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF4FC1CF).withValues(alpha: 0.08),
+            color: AppColors.accent.withValues(alpha: 0.08),
             blurRadius: 90,
             spreadRadius: 35,
           ),

@@ -1,3 +1,4 @@
+
 """Authenticated profile and onboarding endpoints."""
 
 from typing import Literal
@@ -7,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth import get_current_user_id
 from app.db import get_db
+from app.privacy import ai_writing_consent_enabled
 
 router = APIRouter(prefix="/profiles", tags=["Kullanıcı profili"])
 
@@ -23,22 +25,51 @@ class OnboardingUpdate(BaseModel):
     self_assessed_level: Level | None = None
 
 
+class AiWritingConsentUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    allow_ai_writing_evaluation: bool
+
+
 def _profile_response(db, user_id: str):
+    consent_enabled = ai_writing_consent_enabled()
+    consent_column = ", allow_ai_writing_evaluation" if consent_enabled else ""
     profile = db.execute(
         "select user_id, learning_goals, daily_minutes, preferred_language, "
-        "self_assessed_level, onboarding_completed, created_at, updated_at "
-        "from user_profiles where user_id = %s",
+        "self_assessed_level, onboarding_completed, created_at, updated_at"
+        f"{consent_column} from user_profiles where user_id = %s",
         (user_id,),
     ).fetchone()
+
     if profile is None:
-        raise HTTPException(status_code=404, detail="Kullanıcı profili bulunamadı")
+        raise HTTPException(
+            status_code=404,
+            detail="Kullanıcı profili bulunamadı",
+        )
 
     assessment = db.execute(
         "select exists (select 1 from assessment_sessions "
         "where user_id = %s and status = 'completed') as completed",
         (user_id,),
     ).fetchone()
-    return {**profile, "assessment_completed": assessment["completed"]}
+
+    skill_levels = db.execute(
+        "select skill, current_level, source, updated_at "
+        "from user_skill_levels "
+        "where user_id = %s "
+        "order by skill",
+        (user_id,),
+    ).fetchall()
+
+    response = {
+        **profile,
+        "assessment_completed": assessment["completed"],
+        "skill_levels": skill_levels,
+        "ai_writing_consent_available": consent_enabled,
+    }
+    if not consent_enabled:
+        response["allow_ai_writing_evaluation"] = None
+    return response
 
 
 @router.get("/me")
@@ -71,4 +102,28 @@ def update_my_profile(
             body.self_assessed_level,
         ),
     )
+
     return _profile_response(db, user_id)
+
+
+@router.put("/me/ai-writing-consent")
+def update_ai_writing_consent(
+    body: AiWritingConsentUpdate,
+    user_id=Depends(get_current_user_id),
+    db=Depends(get_db),
+):
+    if not ai_writing_consent_enabled():
+        raise HTTPException(
+            status_code=503,
+            detail="AI writing consent is unavailable until its migration is deployed",
+        )
+
+    result = db.execute(
+        "update user_profiles set allow_ai_writing_evaluation = %s, "
+        "updated_at = now() where user_id = %s "
+        "returning allow_ai_writing_evaluation",
+        (body.allow_ai_writing_evaluation, user_id),
+    ).fetchone()
+    if result is None:
+        raise HTTPException(status_code=404, detail="Kullanıcı profili bulunamadı")
+    return result

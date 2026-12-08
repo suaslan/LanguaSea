@@ -18,7 +18,11 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.assessments import router as assessments_router
+from app.grammar import router as grammar_router
 from app.profiles import router as profiles_router
+from app.progress import router as progress_router
+from app.writing import router as writing_router
+from app.vocabulary import router as vocabulary_router
 
 app = FastAPI(title="LanguaSea API")
 
@@ -33,7 +37,11 @@ app.add_middleware(
 
 # Seviye testi endpoint'leri
 app.include_router(assessments_router)
+app.include_router(grammar_router)
 app.include_router(profiles_router)
+app.include_router(progress_router)
+app.include_router(writing_router)
+app.include_router(vocabulary_router)
 
 
 @app.get("/")

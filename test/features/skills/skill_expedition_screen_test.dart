@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -6,85 +5,36 @@ import 'package:frontend/features/skills/domain/skill_level.dart';
 import 'package:frontend/features/skills/presentation/skill_expedition_screen.dart';
 
 void main() {
-  group('SkillExpeditionScreen', () {
-    testWidgets(
-      'Grammar becerisini ve kendi CEFR seviyesini gösterir',
-      (tester) async {
-        await tester.pumpWidget(
-          const MaterialApp(
-            home: SkillExpeditionScreen(
-              skill: Skill.grammar,
-              level: CefrLevel.b1,
-            ),
-          ),
-        );
-
-        expect(
-          find.text('Grammar · B1'),
-          findsOneWidget,
-        );
-
-        expect(
-          find.text('Grammar'),
-          findsOneWidget,
-        );
-
-        expect(
-          find.text('Dalış rotası'),
-          findsOneWidget,
-        );
-
-        expect(
-          find.text('Dil bilgisi becerinde B1 seviyesindesin. '
-              'Keşfine kaldığın yerden devam et.'),
-          findsOneWidget,
-        );
-
-        expect(
-          find.text('Keşfe devam et'),
-          findsOneWidget,
-        );
-
-        expect(
-          find.byType(FilledButton),
-          findsOneWidget,
-        );
-      },
+  testWidgets('shows the assessed level without invented route progress', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: SkillExpeditionScreen(skill: Skill.grammar, level: 'B1'),
+      ),
     );
 
-    testWidgets(
-      'Vocabulary becerisini A2 seviyesiyle gösterebilir',
-      (tester) async {
-        await tester.pumpWidget(
-          const MaterialApp(
-            home: SkillExpeditionScreen(
-              skill: Skill.vocabulary,
-              level: CefrLevel.a2,
-            ),
-          ),
-        );
-
-        expect(
-          find.text('Vocabulary · A2'),
-          findsOneWidget,
-        );
-
-        expect(
-          find.text('Vocabulary'),
-          findsOneWidget,
-        );
-
-        expect(
-          find.text('Kelime bilgisi becerinde A2 seviyesindesin. '
-              'Keşfine kaldığın yerden devam et.'),
-          findsOneWidget,
-        );
-
-        expect(
-          find.text('Keşfe devam et'),
-          findsOneWidget,
-        );
-      },
+    expect(find.text('Grammar'), findsOneWidget);
+    expect(find.text('Mevcut seviye: B1'), findsOneWidget);
+    expect(
+      find.textContaining('Bu beceri için henüz kayıtlı konu'),
+      findsOneWidget,
     );
+    expect(find.text('318'), findsNothing);
+    expect(find.textContaining('% tamamlandı'), findsNothing);
+    expect(find.byType(FilledButton), findsNothing);
+  });
+
+  testWidgets('does not guess a level and exposes the available Writing flow', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: SkillExpeditionScreen(skill: Skill.writing)),
+    );
+
+    expect(find.text('Writing'), findsOneWidget);
+    expect(find.text('Henüz değerlendirilmedi'), findsOneWidget);
+    expect(find.text('Mevcut seviye: A1'), findsNothing);
+    expect(find.text('Writing görevlerini aç'), findsOneWidget);
   });
 }

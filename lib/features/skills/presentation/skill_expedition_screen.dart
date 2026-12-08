@@ -1,485 +1,304 @@
-﻿
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/router/app_routes.dart';
+import '../../onboarding/data/profile_repository.dart';
+import '../../progress/presentation/providers/progress_provider.dart';
 import '../domain/skill_level.dart';
+import 'skill_detail_screen.dart';
 
-/// Her becerinin kendi CEFR seviyesine göre renklendirilen keşif ekranı.
+class SkillExpeditionRouteScreen extends ConsumerWidget {
+  const SkillExpeditionRouteScreen({super.key, required this.skill});
+
+  final Skill skill;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ref
+        .watch(myProfileProvider)
+        .when(
+          loading: () => const Scaffold(
+            backgroundColor: SkillDetailScreen.background,
+            body: Center(
+              child: CircularProgressIndicator(color: SkillDetailScreen.accent),
+            ),
+          ),
+          error: (error, stack) => Scaffold(
+            backgroundColor: SkillDetailScreen.background,
+            appBar: AppBar(
+              backgroundColor: SkillDetailScreen.background,
+              foregroundColor: SkillDetailScreen.primaryText,
+              title: const Text('Keşif rotası'),
+            ),
+            body: Center(
+              child: TextButton.icon(
+                onPressed: () => ref.invalidate(myProfileProvider),
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Beceri bilgilerini yeniden yükle'),
+              ),
+            ),
+          ),
+          data: (profile) {
+            final result = profile.skillLevels
+                .where((item) => item.skill.toLowerCase() == skill.name)
+                .firstOrNull;
+            return _SkillExpeditionData(
+              skill: skill,
+              level: result?.currentLevel,
+            );
+          },
+        );
+  }
+}
+
+class _SkillExpeditionData extends ConsumerWidget {
+  const _SkillExpeditionData({required this.skill, this.level});
+
+  final Skill skill;
+  final String? level;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final progress = ref.watch(progressReportProvider);
+    return progress.when(
+      loading: () => SkillExpeditionScreen(
+        skill: skill,
+        level: level,
+        loadingTopics: true,
+      ),
+      error: (error, stack) => SkillExpeditionScreen(
+        skill: skill,
+        level: level,
+        topicError: true,
+        onRetry: () => ref.invalidate(progressReportProvider),
+      ),
+      data: (report) => SkillExpeditionScreen(
+        skill: skill,
+        level: level,
+        topicMasteries: report.topicMasteries
+            .where(
+              (item) => item['skill']?.toString().toLowerCase() == skill.name,
+            )
+            .toList(),
+      ),
+    );
+  }
+}
+
 class SkillExpeditionScreen extends StatelessWidget {
   const SkillExpeditionScreen({
     super.key,
     required this.skill,
-    required this.level,
-    this.completedUnits = 4,
-    this.totalUnits = 8,
-    this.currentUnitTitle = 'Present perfect and past simple',
-    this.nextUnitTitle = 'Conditionals',
+    this.level,
+    this.topicMasteries = const [],
+    this.loadingTopics = false,
+    this.topicError = false,
+    this.onRetry,
   });
 
   final Skill skill;
-  final CefrLevel level;
-  final int completedUnits;
-  final int totalUnits;
-  final String currentUnitTitle;
-  final String nextUnitTitle;
-
-  static const Color _background = Color(0xFF0A1A20);
-  static const Color _surface = Color(0xFF11272F);
-  static const Color _surfaceRaised = Color(0xFF0D2028);
-  static const Color _text = Color(0xFFE8F1F2);
-  static const Color _muted = Color(0xFF9DB4BA);
-  static const Color _line = Color(0xFF1A3540);
+  final String? level;
+  final List<Map<String, dynamic>> topicMasteries;
+  final bool loadingTopics;
+  final bool topicError;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final Color accent = level.color;
-
-    final double progress = totalUnits <= 0
-        ? 0.0
-        : (completedUnits / totalUnits).clamp(0.0, 1.0).toDouble();
-
     return Scaffold(
-      backgroundColor: _background,
+      backgroundColor: SkillDetailScreen.background,
+      appBar: AppBar(
+        backgroundColor: SkillDetailScreen.background,
+        foregroundColor: SkillDetailScreen.primaryText,
+        leading: IconButton(
+          tooltip: 'Geri',
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.home);
+            }
+          },
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: Text('${skill.localizedLabel} · Keşif rotası'),
+      ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(accent),
-              const SizedBox(height: 28),
-              _buildHero(accent),
-              const SizedBox(height: 28),
-              _buildDepth(progress, accent),
-              const SizedBox(height: 28),
-              _buildRoute(accent),
-              const SizedBox(height: 22),
-              _buildContinueButton(accent),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: SkillDetailScreen.surface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: SkillDetailScreen.accent.withValues(alpha: .2),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(skill.icon, color: SkillDetailScreen.accent, size: 30),
+                  const SizedBox(width: 15),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          skill.label,
+                          style: const TextStyle(
+                            color: SkillDetailScreen.primaryText,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          level == null || level!.isEmpty
+                              ? 'Henüz değerlendirilmedi'
+                              : 'Mevcut seviye: ${level!.toUpperCase()}',
+                          style: const TextStyle(
+                            color: SkillDetailScreen.secondaryText,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            const Text(
+              'Dalış rotası',
+              style: TextStyle(
+                color: SkillDetailScreen.primaryText,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (loadingTopics)
+              const Center(
+                child: CircularProgressIndicator(
+                  color: SkillDetailScreen.accent,
+                ),
+              )
+            else if (topicError)
+              Column(
+                children: [
+                  const Text(
+                    'Konu ilerlemesi yüklenemedi.',
+                    style: TextStyle(color: SkillDetailScreen.secondaryText),
+                  ),
+                  if (onRetry != null)
+                    TextButton(
+                      onPressed: onRetry,
+                      child: const Text('Tekrar dene'),
+                    ),
+                ],
+              )
+            else if (topicMasteries.isEmpty)
+              const _NoTopicData()
+            else
+              for (final item in topicMasteries) _TopicMasteryCard(item: item),
+            if (skill == Skill.writing) ...[
               const SizedBox(height: 20),
-              _buildInsight(accent),
+              FilledButton.icon(
+                onPressed: () => context.push(AppRoutes.writing),
+                icon: const Icon(Icons.edit_note_rounded),
+                label: const Text('Writing görevlerini aç'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: SkillDetailScreen.accent,
+                  foregroundColor: SkillDetailScreen.background,
+                  minimumSize: const Size.fromHeight(50),
+                ),
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildHeader(Color accent) {
-    return Row(
+class _NoTopicData extends StatelessWidget {
+  const _NoTopicData();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(22),
+    decoration: BoxDecoration(
+      color: SkillDetailScreen.surface,
+      borderRadius: BorderRadius.circular(18),
+    ),
+    child: const Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _iconButton(
-          Icons.arrow_back,
-          onPressed: () {},
-        ),
-        const Spacer(),
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 13,
-            vertical: 9,
+        Icon(Icons.water_outlined, color: SkillDetailScreen.accent),
+        SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            'Bu beceri için henüz kayıtlı konu veya ilerleme verisi yok. '
+            'İlerleme oluştuğunda gerçek konu ustalıkları burada görünür.',
+            style: TextStyle(
+              color: SkillDetailScreen.secondaryText,
+              height: 1.5,
+            ),
           ),
-          decoration: BoxDecoration(
-            color: _surface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: _line),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(skill.icon, color: accent, size: 18),
-              const SizedBox(width: 8),
-              Text(
-                '${skill.label} · ${level.label}',
-                style: const TextStyle(
-                  color: _text,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const Spacer(),
-        _iconButton(
-          Icons.more_horiz,
-          onPressed: () {},
         ),
       ],
-    );
-  }
+    ),
+  );
+}
 
-  Widget _buildHero(Color accent) {
-    return Row(
+class _TopicMasteryCard extends StatelessWidget {
+  const _TopicMasteryCard({required this.item});
+
+  final Map<String, dynamic> item;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    margin: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: SkillDetailScreen.surface,
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Row(
       children: [
-        Container(
-          width: 116,
-          height: 116,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: _surface,
-            border: Border.all(
-              color: _line,
-              width: 1.5,
-            ),
-          ),
-          child: Center(
-            child: Container(
-              width: 94,
-              height: 94,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: _background,
-                border: Border.all(
-                  color: accent,
-                  width: 4,
-                ),
-              ),
-              child: Icon(
-                skill.icon,
-                color: accent,
-                size: 38,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 18),
+        const Icon(Icons.menu_book_rounded, color: SkillDetailScreen.accent),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _levelPill(accent),
-              const SizedBox(height: 8),
               Text(
-                skill.label,
+                '${item['topic'] ?? '—'}',
                 style: const TextStyle(
-                  color: _text,
-                  fontSize: 27,
+                  color: SkillDetailScreen.primaryText,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 5),
               Text(
-                '${skill.localizedLabel} becerinde '
-                '${level.label} seviyesindesin. '
-                'Keşfine kaldığın yerden devam et.',
+                '${item['observations'] ?? 0} gözlem',
                 style: const TextStyle(
-                  color: _muted,
+                  color: SkillDetailScreen.secondaryText,
                   fontSize: 12,
-                  height: 1.45,
                 ),
               ),
             ],
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _buildDepth(double progress, Color accent) {
-    return Container(
-      padding: const EdgeInsets.only(top: 20),
-      decoration: const BoxDecoration(
-        border: Border(
-          top: BorderSide(color: _line),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'KEŞİF DERİNLİĞİ',
-            style: TextStyle(
-              color: _muted,
-              fontSize: 11,
-              letterSpacing: 1.2,
-            ),
-          ),
-          const SizedBox(height: 7),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              const Text(
-                '318',
-                style: TextStyle(
-                  color: _text,
-                  fontSize: 36,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.only(left: 5, bottom: 5),
-                child: Text(
-                  'm',
-                  style: TextStyle(
-                    color: _muted,
-                    fontSize: 15,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              Text(
-                '${(progress * 100).round()}% tamamlandı',
-                style: TextStyle(
-                  color: accent,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 7,
-              backgroundColor: _line,
-              color: accent,
-            ),
-          ),
-          const SizedBox(height: 7),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '${level.label} başlangıcı',
-                style: const TextStyle(
-                  color: _muted,
-                  fontSize: 10,
-                ),
-              ),
-              const Text(
-                'Sonraki seviye',
-                style: TextStyle(
-                  color: _muted,
-                  fontSize: 10,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRoute(Color accent) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Text(
-              'Dalış rotası',
-              style: TextStyle(
-                color: _text,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const Spacer(),
-            Text(
-              'Ünite ${completedUnits + 1} / $totalUnits',
-              style: TextStyle(
-                color: accent,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: _surfaceRaised,
-            border: Border.all(color: _line),
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Column(
-            children: [
-              _routeItem(
-                'Temel kavramlar',
-                'Tamamlandı',
-                accent,
-                completed: true,
-              ),
-              _routeItem(
-                currentUnitTitle,
-                'Şu an',
-                accent,
-                active: true,
-              ),
-              _routeItem(
-                nextUnitTitle,
-                'Sıradaki keşif',
-                accent,
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _routeItem(
-    String title,
-    String subtitle,
-    Color accent, {
-    bool completed = false,
-    bool active = false,
-  }) {
-    final Color marker = completed || active ? accent : _surface;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Row(
-        children: [
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: marker,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: active ? accent : _line,
-                width: 1.5,
-              ),
-            ),
-            child: Icon(
-              completed
-                  ? Icons.check
-                  : (active ? Icons.anchor : Icons.lock),
-              size: 15,
-              color: completed || active ? level.onColor : _muted,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: active || completed ? _text : _muted,
-                    fontSize: 13,
-                    fontWeight:
-                        active ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    color: _muted,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (active) _levelPill(accent),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildContinueButton(Color accent) {
-    return SizedBox(
-      width: double.infinity,
-      height: 54,
-      child: FilledButton.icon(
-        onPressed: () {},
-        style: FilledButton.styleFrom(
-          backgroundColor: accent,
-          foregroundColor: level.onColor,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
-        icon: const Icon(Icons.anchor),
-        label: const Text(
-          'Keşfe devam et',
-          style: TextStyle(
-            fontSize: 15,
+        Text(
+          item['mastery']?.toString() ?? '—',
+          style: const TextStyle(
+            color: SkillDetailScreen.accent,
             fontWeight: FontWeight.w700,
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildInsight(Color accent) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        border: Border.all(
-          color: accent.withValues(alpha: 0.7),
-        ),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.auto_awesome,
-            color: accent,
-          ),
-          const SizedBox(width: 10),
-          const Expanded(
-            child: Text(
-              'Bu becerinin renkleri kendi seviyene göre belirlenir. '
-              'Diğer beş becerinin renkleri kendi CEFR seviyelerine '
-              'bağlı kalır.',
-              style: TextStyle(
-                color: _muted,
-                fontSize: 12,
-                height: 1.5,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _levelPill(Color accent) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 9,
-        vertical: 5,
-      ),
-      decoration: BoxDecoration(
-        color: accent,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        level.label,
-        style: TextStyle(
-          color: level.onColor,
-          fontSize: 11,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-  }
-
-  Widget _iconButton(
-    IconData icon, {
-    required VoidCallback onPressed,
-  }) {
-    return IconButton(
-      onPressed: onPressed,
-      style: IconButton.styleFrom(
-        backgroundColor: _surface,
-        foregroundColor: _text,
-        side: const BorderSide(color: _line),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(11),
-        ),
-      ),
-      icon: Icon(
-        icon,
-        size: 20,
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }

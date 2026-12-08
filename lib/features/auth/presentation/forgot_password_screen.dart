@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -11,8 +10,7 @@ class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
 
   @override
-  State<ForgotPasswordScreen> createState() =>
-      _ForgotPasswordScreenState();
+  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
@@ -83,12 +81,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A1A20),
+      backgroundColor: AppColors.canvas,
       body: Stack(
         children: [
-          const Positioned.fill(
-            child: _ForgotOceanBackground(),
-          ),
+          const Positioned.fill(child: _ForgotOceanBackground()),
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -113,7 +109,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                 : () => context.go(AppRoutes.login),
                             icon: const Icon(
                               Icons.arrow_back_rounded,
-                              color: Colors.white,
+                              color: AppColors.ink,
                               size: 26,
                             ),
                           ),
@@ -124,14 +120,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         const Icon(
                           Icons.mark_email_read_outlined,
                           size: 54,
-                          color: Color(0xFF8BEAFF),
+                          color: AppColors.accent,
                         ),
                         const SizedBox(height: 22),
                         const Text(
                           'Şifreni sıfırlamana yardımcı olalım.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: Color(0xFFB8D5DC),
+                            color: AppColors.inkMuted,
                             fontSize: 14,
                             height: 1.5,
                           ),
@@ -152,7 +148,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             ),
                             label: const Text('Giriş Yap'),
                             style: TextButton.styleFrom(
-                              foregroundColor: const Color(0xFF8BEAFF),
+                              foregroundColor: AppColors.accent,
                               textStyle: const TextStyle(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 14,
@@ -181,13 +177,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.09),
             shape: BoxShape.circle,
-            border: Border.all(
-              color: const Color(0xFF8BEAFF).withValues(alpha: 0.45),
-            ),
+            border: Border.all(color: AppColors.accent.withValues(alpha: 0.45)),
           ),
           child: const Icon(
             Icons.waves_rounded,
-            color: Color(0xFF8BEAFF),
+            color: AppColors.accent,
             size: 40,
           ),
         ),
@@ -198,14 +192,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             fontFamily: AppTypography.headingFont,
             fontSize: 32,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: AppColors.ink,
             letterSpacing: 0.4,
           ),
         ),
         Text(
           'Explore a new world of language',
           style: AppTypography.secondary.copyWith(
-            color: const Color(0xFFB8D5DC),
+            color: AppColors.inkMuted,
             fontSize: 13,
           ),
         ),
@@ -221,9 +215,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         children: [
           Text(
             'E-posta adresi',
-            style: AppTypography.fieldLabel.copyWith(
-              color: Colors.white,
-            ),
+            style: AppTypography.fieldLabel.copyWith(color: AppColors.ink),
           ),
           const SizedBox(height: 9),
           TextFormField(
@@ -261,11 +253,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         color: AppColors.inkMuted,
       ),
       filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 17,
-      ),
+      fillColor: AppColors.surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
       hintStyle: AppTypography.secondary.copyWith(
         color: AppColors.inkMuted.withValues(alpha: 0.75),
       ),
@@ -275,29 +264,19 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: Color(0xFFB8D5DC),
-        ),
+        borderSide: const BorderSide(color: AppColors.inputBorder),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: Color(0xFF4FC1CF),
-          width: 2,
-        ),
+        borderSide: const BorderSide(color: AppColors.accent, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: AppColors.error,
-        ),
+        borderSide: const BorderSide(color: AppColors.error),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: AppColors.error,
-          width: 2,
-        ),
+        borderSide: const BorderSide(color: AppColors.error, width: 2),
       ),
     );
   }
@@ -308,8 +287,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       child: FilledButton(
         onPressed: _isLoading ? null : _submitForm,
         style: FilledButton.styleFrom(
-          backgroundColor: const Color(0xFF4FC1CF),
-          foregroundColor: const Color(0xFF0A1A20),
+          backgroundColor: AppColors.accent,
+          foregroundColor: AppColors.onAccent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
@@ -323,16 +302,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     height: 19,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Color(0xFF0A1A20),
+                      color: AppColors.onAccent,
                     ),
                   ),
                   SizedBox(width: 10),
                   Text(
                     'Gönderiliyor...',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                   ),
                 ],
               )
@@ -341,10 +317,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 children: [
                   Text(
                     'Sıfırlama Bağlantısı Gönder',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                   ),
                   SizedBox(width: 8),
                   Icon(Icons.send_rounded, size: 19),
@@ -366,26 +339,18 @@ class _ForgotOceanBackground extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF0A1A20),
+            AppColors.canvas,
             Color(0xFF0E3540),
             Color(0xFF0B5260),
-            Color(0xFF0A1A20),
+            AppColors.canvas,
           ],
           stops: [0, 0.38, 0.72, 1],
         ),
       ),
       child: Stack(
         children: [
-          Positioned(
-            top: -100,
-            right: -80,
-            child: _glowCircle(260),
-          ),
-          Positioned(
-            bottom: 80,
-            left: -110,
-            child: _glowCircle(230),
-          ),
+          Positioned(top: -100, right: -80, child: _glowCircle(260)),
+          Positioned(bottom: 80, left: -110, child: _glowCircle(230)),
           Positioned(
             top: 230,
             right: 28,
@@ -406,10 +371,10 @@ class _ForgotOceanBackground extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: const Color(0xFF4FC1CF).withValues(alpha: 0.08),
+        color: AppColors.accent.withValues(alpha: 0.08),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF4FC1CF).withValues(alpha: 0.08),
+            color: AppColors.accent.withValues(alpha: 0.08),
             blurRadius: 90,
             spreadRadius: 35,
           ),

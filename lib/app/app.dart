@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
@@ -14,12 +13,11 @@ class LanguaSeaApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
 
       // Uygulamanın tasarım teması
-      theme: AppTheme.light,
-      themeMode: ThemeMode.light,
+      theme: AppTheme.deepSea,
+      themeMode: ThemeMode.dark,
 
       // Sayfa yönlendirme sistemi
       routerConfig: appRouter,
     );
   }
 }
-

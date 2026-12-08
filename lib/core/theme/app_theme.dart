@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
@@ -7,14 +6,14 @@ import 'app_typography.dart';
 class AppTheme {
   AppTheme._();
 
-  static ThemeData get light {
+  static ThemeData get deepSea {
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
+      brightness: Brightness.dark,
 
       scaffoldBackgroundColor: AppColors.canvas,
 
-      colorScheme: const ColorScheme.light(
+      colorScheme: const ColorScheme.dark(
         primary: AppColors.accent,
         onPrimary: AppColors.onAccent,
         secondary: AppColors.accentSoft,
@@ -79,38 +78,25 @@ class AppTheme {
           horizontal: 16,
           vertical: 16,
         ),
-        hintStyle: AppTypography.secondary.copyWith(
-          color: AppColors.inkMuted,
-        ),
+        hintStyle: AppTypography.secondary.copyWith(color: AppColors.inkMuted),
         labelStyle: AppTypography.fieldLabel,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: AppColors.inputBorder,
-          ),
+          borderSide: const BorderSide(color: AppColors.inputBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: AppColors.inputBorder,
-          ),
+          borderSide: const BorderSide(color: AppColors.inputBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: AppColors.accent,
-            width: 2,
-          ),
+          borderSide: const BorderSide(color: AppColors.accent, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: AppColors.error,
-            width: 2,
-          ),
+          borderSide: const BorderSide(color: AppColors.error, width: 2),
         ),
       ),
     );
   }
 }
-
