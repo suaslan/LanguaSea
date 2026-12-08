@@ -12,15 +12,65 @@
 #
 # Her bölümün endpoint'leri ayrı dosyada durur ve burada uygulamaya eklenir:
 # - assessments.py: seviye testi
+# - profiles.py: kullanıcı profili
+# - writing.py: Writing Assistant
+# - progress.py: gelişim paneli
+# - vocabulary.py: kelime tekrarı
+# - grammar_coach.py: Grammar Coach (anlatım + alıştırma)
+# - daily_plan.py: günlük öğrenme planı
+# - weekly.py: haftalık hedef, seri ve rozetler
+
+import os
 
 from fastapi import FastAPI  # FastAPI kütüphanesinden uygulama sınıfını alıyoruz
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.assessments import router as assessments_router
+from app.daily_plan import router as daily_plan_router
+from app.grammar_coach import router as grammar_coach_router
+from app.profiles import router as profiles_router
+from app.progress import router as progress_router
+from app.vocabulary import router as vocabulary_router
+from app.weekly import router as weekly_router
+from app.writing import router as writing_router
 
 app = FastAPI(title="LanguaSea API")  # Uygulamamız; bütün endpoint'ler bu nesneye eklenir
 
+# CORS: tarayıcıda çalışan Flutter web'in bu sunucuya istek atabilmesi için izin.
+# (Android/iOS uygulamaları CORS'tan etkilenmez.)
+# - Geliştirmede: localhost / 127.0.0.1 üzerindeki her port (Flutter web her seferinde başka port açar)
+# - Yayında: .env'deki CORS_ORIGINS (virgülle ayrılmış adresler)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[origin.strip() for origin in os.getenv("CORS_ORIGINS", "").split(",") if origin.strip()],
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
+    allow_methods=["*"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
 # Seviye testi endpoint'lerini uygulamaya ekle
 app.include_router(assessments_router)
+
+# Profil endpoint'lerini uygulamaya ekle
+app.include_router(profiles_router)
+
+# Writing Assistant endpoint'lerini uygulamaya ekle
+app.include_router(writing_router)
+
+# Gelişim paneli endpoint'ini uygulamaya ekle
+app.include_router(progress_router)
+
+# Kelime tekrarı endpoint'lerini uygulamaya ekle
+app.include_router(vocabulary_router)
+
+# Grammar Coach endpoint'lerini uygulamaya ekle
+app.include_router(grammar_coach_router)
+
+# Günlük plan endpoint'ini uygulamaya ekle
+app.include_router(daily_plan_router)
+
+# Haftalık hedef, seri ve rozet endpoint'ini uygulamaya ekle
+app.include_router(weekly_router)
 
 
 # "/" (ana adres) adresine gelen GET isteklerine bu fonksiyon cevap verir.

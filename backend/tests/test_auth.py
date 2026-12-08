@@ -67,7 +67,8 @@ def test_token_yoksa_401():
 
 def test_suresi_dolmus_token_401():
     with pytest.raises(HTTPException) as error:
-        call(make_token(exp=int(time.time()) - 10))
+        # 30 sn saat toleransının dışında kalsın diye 2 dakika önce dolmuş token
+        call(make_token(exp=int(time.time()) - 120))
     assert error.value.status_code == 401
     assert "süresi doldu" in error.value.detail
 
@@ -88,4 +89,12 @@ def test_yanlis_hedef_kitle_401():
 def test_bozuk_token_401():
     with pytest.raises(HTTPException) as error:
         call("bu-bir-token-degil")
+    assert error.value.status_code == 401
+
+
+def test_kullanici_kimligi_olmayan_token_401():
+    # İmzası doğru ama "sub" alanı yok → kullanıcı tanımlanamaz
+    claims = {"aud": auth.AUDIENCE, "iss": auth.ISSUER, "exp": int(time.time()) + 3600}
+    with pytest.raises(HTTPException) as error:
+        call(jwt.encode(claims, PRIVATE_KEY, algorithm="ES256"))
     assert error.value.status_code == 401
