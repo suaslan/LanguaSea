@@ -23,11 +23,12 @@ NOTE = {"topic": "past simple", "title": "Geçmiş zaman", "rule": "...",
         "examples": ["I went home."], "common_mistake": "...", "source": "ekip"}
 
 
-def make_db(used_today=0, task=None, profile=True):
+def make_db(used_today=0, task=None, profile=True, consent=True):
     return FakeDb([
         ("count(*) as total from writing_submissions", [{"total": used_today}]),
         ("from writing_tasks where id", [task] if task else []),
-        ("from user_profiles", [{"learning_goals": ["daily"], "self_assessed_level": "B1"}] if profile else []),
+        ("from user_profiles", [{"learning_goals": ["daily"], "self_assessed_level": "B1",
+                                 "allow_ai_writing_evaluation": consent}] if profile else []),
         ("from user_skill_levels", []),
         ("from user_topic_mastery", []),
         ("insert into writing_submissions", [{"id": 1, "created_at": "2026-12-05T10:00:00Z"}]),
@@ -99,9 +100,18 @@ def test_400_kelimeden_uzun_yazi_422(setup):
 
 def test_gorevin_kelime_siniri_uygulanir(setup):
     state, client = setup
-    state["db"] = make_db(task={"id": 7, "instructions": "Write...", "max_words": 10})
+    state["db"] = make_db(task={"id": 7, "instructions": "Write...", "min_words": 1, "max_words": 10})
     response = client.post("/writing/submissions", json={"task_id": 7, "body": "word " * 11})
     assert response.status_code == 422
+
+
+def test_gorevin_en_az_kelime_siniri_uygulanir(setup):
+    # Görevin min_words değeri backend'de de kontrol edilir (README 3.4); yapay zekâ çağrılmaz
+    state, client = setup
+    state["db"] = make_db(task={"id": 7, "instructions": "Write...", "min_words": 30, "max_words": 100})
+    response = client.post("/writing/submissions", json={"task_id": 7, "body": "word " * 10})
+    assert response.status_code == 422
+    assert "30 ile 100" in response.json()["detail"]
 
 
 def test_bos_yazi_422(setup):
@@ -139,6 +149,58 @@ def test_gorevler_kullanicinin_seviyesinden_gelir(setup):
     data = client.get("/writing/tasks").json()
     assert data["level"] == "B1"
     assert data["tasks"][0]["id"] == 5
+
+
+@pytest.mark.parametrize("consent", [None, False])
+def test_ai_izni_yoksa_403_ve_yapay_zeka_cagrilmaz(setup, monkeypatch, consent):
+    # README 10.3: izin verilmediyse (NULL) ya da geri alındıysa (false) yazı gönderilmez
+    state, client = setup
+    state["db"] = make_db(consent=consent)
+    monkeypatch.setattr(writing, "evaluate_writing", lambda *a, **k: pytest.fail("yapay zekâ çağrıldı"))
+    response = client.post("/writing/submissions", json={"body": "Hello."})
+    assert response.status_code == 403
+    assert state["db"].ran("insert into writing_submissions") == 0
+
+
+def test_onceki_yazilar_listelenir(setup):
+    state, client = setup
+    state["db"] = FakeDb([("from writing_submissions s", [
+        {"id": 3, "task_id": None, "task_title": None, "level": "B1", "word_count": 40,
+         "created_at": "2026-12-05T10:00:00Z", "average_score": 3.4, "error_count": 2},
+    ])])
+    data = client.get("/writing/submissions").json()
+    assert data["submissions"][0]["id"] == 3
+    # Sadece giriş yapan kullanıcının yazıları istenir (README 10.1)
+    assert state["db"].queries[0][1] == ("test-kullanici",)
+
+
+def test_yazi_ayrintisi_puan_ve_hatalarla_doner(setup):
+    state, client = setup
+    state["db"] = FakeDb([
+        ("from writing_submissions s", [{
+            "id": 3, "task_id": None, "task_title": None, "body": "Yesterday I go home.",
+            "word_count": 4, "level": "B1", "created_at": "2026-12-05T10:00:00Z",
+            "overall_comment": "Özet", "grammar_score": 3, "vocabulary_score": 3,
+            "mechanics_score": 4, "sentence_structure_score": 3, "coherence_score": 4,
+            "task_completion_score": None}]),
+        ("from writing_errors", [dict(ERROR)]),
+        ("from grammar_explanations", [NOTE]),
+    ])
+    data = client.get("/writing/submissions/3").json()
+    assert data["scores"]["grammar"] == 3
+    assert data["errors"][0]["grammar_note"]["title"] == "Geçmiş zaman"
+
+
+def test_baskasinin_yazisi_404(setup):
+    state, client = setup
+    state["db"] = FakeDb([])     # sorgu user_id ile süzüldüğü için satır gelmez
+    assert client.get("/writing/submissions/3").status_code == 404
+
+
+def test_olmayan_gorev_ayrintisi_404(setup):
+    state, client = setup
+    state["db"] = FakeDb([])
+    assert client.get("/writing/tasks/999").status_code == 404
 
 
 def test_token_yoksa_401():

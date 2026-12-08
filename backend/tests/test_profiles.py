@@ -85,3 +85,52 @@ def test_token_olmadan_profil_okunamaz():
     finally:
         app.dependency_overrides.clear()
     assert response.status_code == 401
+
+
+# ---- Kalıcı AI izni (README 10.3) ----
+
+def test_ai_izni_kaydedilir(client):
+    response = client.put("/profile/me/ai-writing-consent", json={"allow_ai_writing_evaluation": True})
+    assert response.status_code == 200
+
+
+def test_ai_izni_true_false_disinda_reddedilir(client):
+    response = client.put("/profile/me/ai-writing-consent", json={"allow_ai_writing_evaluation": "belki"})
+    assert response.status_code == 422
+
+
+def test_profil_yoksa_ai_izni_404():
+    from tests.fakes import FakeDb as RuleDb
+
+    def empty_db():
+        yield RuleDb([])     # update hiçbir satırı değiştirmedi → profil yok
+
+    app.dependency_overrides[get_db] = empty_db
+    app.dependency_overrides[get_current_user_id] = lambda: "test-kullanici"
+    try:
+        response = TestClient(app).put("/profile/me/ai-writing-consent",
+                                       json={"allow_ai_writing_evaluation": True})
+    finally:
+        app.dependency_overrides.clear()
+    assert response.status_code == 404
+
+
+def test_profil_test_tamamlanma_bilgisini_icerir():
+    from tests.fakes import FakeDb as RuleDb
+
+    def db_with(completed):
+        def fake():
+            yield RuleDb([
+                ("from user_profiles", [{**VALID_PROFILE, "allow_ai_writing_evaluation": None}]),
+                ("status = 'completed'", [{"?column?": 1}] if completed else []),
+            ])
+        return fake
+
+    app.dependency_overrides[get_current_user_id] = lambda: "test-kullanici"
+    try:
+        for completed in (True, False):
+            app.dependency_overrides[get_db] = db_with(completed)
+            data = TestClient(app).get("/profile/me").json()
+            assert data["assessment_completed"] is completed
+    finally:
+        app.dependency_overrides.clear()

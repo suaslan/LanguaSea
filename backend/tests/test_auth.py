@@ -90,3 +90,11 @@ def test_bozuk_token_401():
     with pytest.raises(HTTPException) as error:
         call("bu-bir-token-degil")
     assert error.value.status_code == 401
+
+
+def test_kullanici_kimligi_olmayan_token_401():
+    # İmzası doğru ama "sub" alanı yok → kullanıcı tanımlanamaz
+    claims = {"aud": auth.AUDIENCE, "iss": auth.ISSUER, "exp": int(time.time()) + 3600}
+    with pytest.raises(HTTPException) as error:
+        call(jwt.encode(claims, PRIVATE_KEY, algorithm="ES256"))
+    assert error.value.status_code == 401

@@ -16,6 +16,9 @@
 # - writing.py: Writing Assistant
 # - progress.py: gelişim paneli
 # - vocabulary.py: kelime tekrarı
+# - grammar_coach.py: Grammar Coach (anlatım + alıştırma)
+# - daily_plan.py: günlük öğrenme planı
+# - weekly.py: haftalık hedef, seri ve rozetler
 
 import os
 
@@ -23,9 +26,12 @@ from fastapi import FastAPI  # FastAPI kütüphanesinden uygulama sınıfını a
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.assessments import router as assessments_router
+from app.daily_plan import router as daily_plan_router
+from app.grammar_coach import router as grammar_coach_router
 from app.profiles import router as profiles_router
 from app.progress import router as progress_router
 from app.vocabulary import router as vocabulary_router
+from app.weekly import router as weekly_router
 from app.writing import router as writing_router
 
 app = FastAPI(title="LanguaSea API")  # Uygulamamız; bütün endpoint'ler bu nesneye eklenir
@@ -56,6 +62,15 @@ app.include_router(progress_router)
 
 # Kelime tekrarı endpoint'lerini uygulamaya ekle
 app.include_router(vocabulary_router)
+
+# Grammar Coach endpoint'lerini uygulamaya ekle
+app.include_router(grammar_coach_router)
+
+# Günlük plan endpoint'ini uygulamaya ekle
+app.include_router(daily_plan_router)
+
+# Haftalık hedef, seri ve rozet endpoint'ini uygulamaya ekle
+app.include_router(weekly_router)
 
 
 # "/" (ana adres) adresine gelen GET isteklerine bu fonksiyon cevap verir.

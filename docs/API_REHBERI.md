@@ -48,6 +48,7 @@ kullanıcıya doğrudan gösterilebilir.
 |---|---|---|
 | 200 / 201 | Başarılı | Normal akış |
 | 401 | Giriş yok / oturum süresi doldu / geçersiz token | Giriş ekranına yönlendir |
+| 403 | Kalıcı AI izni yok (Writing) | "Profil > Gizlilik bölümünden izin verebilirsin" + profil ayarlarına git düğmesi |
 | 404 | Kayıt yok | `GET /profile/me`'de: **onboarding ekranını aç**. Diğerlerinde: "Bulunamadı" |
 | 409 | Durum uygun değil (ör. bitmiş testin sorularını istemek) | Kullanıcıyı ilgili ekrana geri götür |
 | 422 | Gönderilen veri hatalı (ör. yazı 400 kelimeden uzun) | `detail` mesajını formun altında göster |
@@ -69,10 +70,13 @@ Cevap (200):
   "daily_minutes": 30,
   "preferred_language": "tr",
   "self_assessed_level": "B1",
+  "allow_ai_writing_evaluation": null,
   "created_at": "2026-12-05T10:00:00+00:00",
-  "updated_at": "2026-12-05T10:00:00+00:00"
+  "updated_at": "2026-12-05T10:00:00+00:00",
+  "assessment_completed": false
 }
 ```
+`assessment_completed`: seviye testi tamamlandı mı? `false` ise açılışta seviye testi ekranı açılır.
 
 ### `PUT /profile/me` – profili kaydet / güncelle
 Onboarding ve ayarlar ekranı aynı adresi kullanır.
@@ -96,6 +100,15 @@ Onboarding ve ayarlar ekranı aynı adresi kullanır.
 
 Cevap (200): kaydedilen profil (`GET` ile aynı biçim).
 
+### `PUT /profile/me/ai-writing-consent` – kalıcı AI izni (README 10.3)
+```json
+{ "allow_ai_writing_evaluation": true }
+```
+- `allow_ai_writing_evaluation`: `null` = henüz karar verilmedi, `false` = kapalı, `true` = izin verildi.
+- İzin `true` değilse `POST /writing/submissions` **403** verir ve yapay zekâ hiç çağrılmaz.
+- Profil ekranındaki "AI ile yazma değerlendirmesi" anahtarı bunu kullanır; kullanıcı izni istediği zaman geri alabilir.
+- Cevap (200): güncel profil. Profil yoksa 404.
+
 ### `GET /profile/me/levels` – şu anki beceri seviyeleri
 ```json
 { "levels": [ { "skill": "grammar", "current_level": "B1", "source": "assessment", "updated_at": "..." } ] }
@@ -116,6 +129,8 @@ Gövde yok. Cevap (201):
 ```json
 { "session_id": 12, "status": "in_progress", "started_at": "..." }
 ```
+- Profil yoksa **409** ("Seviye testinden önce onboarding'i tamamla").
+- Test daha önce tamamlandıysa **409**: seviye testi bir kez çözülür, sonrasında seviye pratikle güncellenir.
 
 ### `GET /assessments/{session_id}/questions` – sorular ve okuma metinleri
 ```json
@@ -180,6 +195,9 @@ Profil yoksa **404**.
 ```
 - `title` Türkçe (listede gösterilir), `instructions` İngilizce (yazma ekranında gösterilir).
 - Yazma ekranında canlı kelime sayacı önerilir: `min_words`–`max_words` aralığı.
+
+### `GET /writing/tasks/{task_id}` – tek görev
+Aynı alanlar (`id`, `level`, `title`, `instructions`, `min_words`, `max_words`). Olmayan görev: 404.
 
 ### `POST /writing/submissions` – yazıyı değerlendir
 ```json
@@ -252,10 +270,24 @@ Cevap (201):
 Hatalar:
 | Kod | Durum |
 |---|---|
+| 403 | Kalıcı AI izni yok (`allow_ai_writing_evaluation` `true` değil) |
 | 404 | `task_id` geçersiz ya da profil yok |
-| 422 | Boş yazı ya da kelime sınırı aşıldı (`detail` mesajında sınır yazıyor) |
+| 422 | Boş yazı ya da görevin `min_words`–`max_words` aralığı dışında (`detail` mesajında sınır yazıyor) |
 | 429 | Günlük 20 yazı hakkı doldu; Türkiye saatiyle 00:00'da yenilenir |
 | 503 | Yapay zekâ cevap vermedi → yazıyı silmeyin, "tekrar dene" |
+
+### `GET /writing/submissions` – önceki yazılar
+En yeni önce, en fazla 50 yazı:
+```json
+{ "submissions": [ { "id": 3, "task_id": 7, "task_title": "Uzaktan çalışma: artılar ve eksiler",
+    "level": "B2", "word_count": 120, "created_at": "...", "average_score": 3.2, "error_count": 8 } ] }
+```
+Serbest yazıda `task_id` ve `task_title` `null`.
+
+### `GET /writing/submissions/{submission_id}` – bir yazının geri bildirimi
+`POST /writing/submissions` cevabıyla aynı alanlar (`scores`, `errors` + `grammar_note`, `summary`…) ve ek olarak
+`body` (yazının metni), `task_id`, `task_title`. `remaining_today` ve `level_change` bu cevapta yok.
+Başkasının yazısı ya da olmayan yazı: 404.
 
 ### Gizlilik bilgilendirmesi (README 10.3) – zorunlu
 Yazma ekranında, ilk gönderimden önce kısa bir bilgi metni gösterilmeli. Öneri:
@@ -277,6 +309,9 @@ Yazma ekranında, ilk gönderimden önce kısa bir bilgi metni gösterilmeli. Ö
   "writing": {
     "total": 1,
     "last_7_days": 1,
+    "last_30_days": 1,
+    "errors_last_30_days": 8,
+    "daily_last_7_days": [ { "day": "2026-12-08", "count": 1, "average_score": 3.2 } ],
     "average_scores_30_days": { "grammar": 2.0, "vocabulary": 3.0, "mechanics": 4.0,
       "sentence_structure": 3.0, "coherence": 4.0, "task_completion": 4.0 },
     "recent": [
@@ -284,7 +319,7 @@ Yazma ekranında, ilk gönderimden önce kısa bir bilgi metni gösterilmeli. Ö
         "word_count": 120, "level": "B2", "average_score": 3.2, "error_count": 8 }
     ]
   },
-  "vocabulary": { "learning": 1, "strengthened": 0, "review_needed": 1, "due_now": 1,
+  "vocabulary": { "total": 3, "new": 1, "learning": 1, "strengthened": 0, "review_needed": 1, "due_now": 1,
     "reviews_last_7_days": 2, "recall_rate_7_days": 0.5 }
 }
 ```
@@ -296,6 +331,7 @@ Yazma ekranında, ilk gönderimden önce kısa bir bilgi metni gösterilmeli. Ö
 | `topics[].mastery` | 0–1 arası ilerleme çubuğu (%40 gibi) |
 | `topics[].enough_data` | **`false` ise yüzde yerine "Henüz yeterli veri yok"** yazın (README 8.2: veri yetersizken kesin iddia yok) |
 | `writing.average_scores_30_days` | 6 ölçütlü grafik; hiç yazı yoksa `null` → "Henüz yazı yok" |
+| `writing.daily_last_7_days` | Son 7 gün grafiği (Türkiye günleri; 7 satır). Yazı olmayan günde `average_score` = `null` → boşluk |
 | `writing.recent` | Son yazılar listesi ve ortalama puan eğilimi (en yeni önce) |
 | `vocabulary.due_now` | "Bugün 5 kelime seni bekliyor" (ana panel, README 8.1) |
 | `vocabulary.recall_rate_7_days` | Son 7 günde hatırlama oranı (0.5 → %50); `null` ise "Henüz tekrar yok" |
@@ -334,10 +370,21 @@ Cevap: `{ "item_id": 31, "status": "learning", "step": 1, "next_review_at": "...
 → Kart sonrası küçük bilgi: "3 gün sonra tekrar göreceksin".
 
 ### `GET /vocabulary/items?level=B1` – kelime havuzu
-Seviye verilmezse kullanıcının seviyesi. Her kelimede `in_my_list` (kişisel listede mi) var.
+Seviye verilmezse kullanıcının seviyesi. Her kelimede `in_my_list` (kişisel listede mi) ve
+`my_status` (listedeyse durumu, değilse `null`) var.
 
 ### `POST /vocabulary/{item_id}/add` – kişisel listeye ekle (201)
 Eklenen kelime hemen tekrar kartlarında çıkar. Olmayan kelime: 404.
+
+### `DELETE /vocabulary/{item_id}` – kişisel listeden çıkar (204)
+Kelime artık tekrar kartlarında çıkmaz; geçmiş tekrarlar silinmez. Listede olmayan kelime: 404.
+
+### `GET /vocabulary/history?limit=50` – son tekrarlar
+```json
+{ "reviews": [ { "id": 1, "item_id": 31, "word": "remote", "result": "easy", "step_before": 0,
+    "step_after": 1, "response_time_ms": 2500, "reviewed_at": "..." } ] }
+```
+`limit` 1–200 (varsayılan 50).
 
 ### `GET /vocabulary/me` – kişisel liste
 ```json
@@ -353,7 +400,93 @@ Eklenen kelime hemen tekrar kartlarında çıkar. Olmayan kelime: 404.
 
 ---
 
-## 7. Sık karşılaşılan sorunlar
+## 7. Grammar Coach (README 6.3)
+
+### `GET /grammar/coach` – zayıf konu için anlatım + alıştırma + görev
+Konu verilmezse öğrenen modelin en zayıf grammar konusu seçilir. Başka konu: `GET /grammar/coach?topic=past%20simple`.
+```json
+{
+  "topic": "past simple",
+  "reason": "weak_topic",
+  "message": null,
+  "weak_topics": ["past simple", "present perfect"],
+  "topics": ["verb be", "present simple", "..."],
+  "explanation": { "topic": "past simple", "title": "Geçmiş zaman (past simple)", "rule": "...",
+                   "examples": ["..."], "common_mistake": "...", "source": "LanguaSea ekibi" },
+  "mastery": { "mastery": 0.4, "observations": 6, "enough_data": true },
+  "questions": [ { "id": 201, "level": "A2", "topic": "past simple", "prompt": "I ___ my grandmother yesterday.",
+                   "options": ["visit", "visited", "visiting", "have visit"] } ],
+  "suggested_task": { "id": 5, "level": "B1", "title": "...", "min_words": 80, "max_words": 150 }
+}
+```
+| Alan | Ekranda |
+|---|---|
+| `reason` | `weak_topic` (sistem seçti) · `chosen` (kullanıcı seçti) · `not_enough_data` → `topic` = `null`; "Henüz yeterli veri yok" + `topics` listesinden konu seçtir |
+| `explanation` | Kısa konu anlatımı ve örnekler. `null` ise `message`'ı göster (kural uydurulmaz, README 6.3 adım 6) |
+| `questions` | Kontrollü alıştırma (en fazla 5). **Doğru cevap gelmez.** Her soruya "Bilmiyorum" ekleyin |
+| `suggested_task` | "Şimdi bu konuyu bir yazıda kullan" → yazma görevi sayfasına git |
+| `mastery` | Konu ustalığı; `null` ya da `enough_data: false` ise yüzde yerine "Henüz yeterli veri yok" |
+
+### `POST /grammar/practice` – alıştırma cevapları
+```json
+{ "answers": [ { "question_id": 201, "selected_option": 1, "response_time_ms": 3000 },
+               { "question_id": 202, "selected_option": null } ] }
+```
+`selected_option: null` = "Bilmiyorum" (yanlış sayılır). Cevap:
+```json
+{ "correct_count": 1, "total_count": 2,
+  "results": [ { "question_id": 201, "is_correct": true, "correct_option": 1, "explanation": "..." } ],
+  "mastery": [ { "topic": "past simple", "mastery": 0.45, "observations": 8, "enough_data": true } ] }
+```
+Doğru şık ve açıklama **cevap gönderildikten sonra** gelir. Seviye testi sorusu gönderilirse 422.
+
+---
+
+## 8. Günlük plan (README 5.6, 8.1)
+
+### `GET /plan/today`
+```json
+{
+  "daily_minutes": 30, "planned_minutes": 30, "completed_count": 1,
+  "tasks": [
+    { "type": "vocabulary", "minutes": 8, "title": "Kelime tekrarı", "done": true, "done_count": 8, "target": 8 },
+    { "type": "grammar", "minutes": 8, "topic": "past simple", "title": "Grammar alıştırması",
+      "done": false, "done_count": 1, "target": 3 },
+    { "type": "writing", "minutes": 14, "title": "Yazma pratiği", "done": false, "done_count": 0, "target": 1 }
+  ]
+}
+```
+- Ana sayfada "Bugünün planı" kartı. `type` → ekran: `vocabulary` → kelime kartları, `grammar` → `GET /grammar/coach`
+  (`topic` varsa o konu), `writing` → yazma görevleri.
+- `done_count` / `target` → ilerleme çubuğu. Plan her istekte yeniden hesaplanır; görev bitince `done: true` olur.
+- Süre yetmeyen görev plana konmaz (ör. 5 dakikada sadece kelime tekrarı). Profil yoksa 404.
+
+---
+
+## 9. Haftalık hedef, seri ve rozetler (README 8.3)
+
+### `GET /progress/weekly`
+```json
+{
+  "today": "2026-12-09", "week_start": "2026-12-07",
+  "weekly_goal_days": 5, "active_days_this_week": 3,
+  "active_dates_this_week": ["2026-12-07", "2026-12-08", "2026-12-09"],
+  "goal_met": false,
+  "this_week": { "writings": 2, "vocabulary_reviews": 10, "practice_answers": 6 },
+  "streak": { "current": 3, "longest": 5 },
+  "badges": [ { "id": "first_writing", "title": "İlk yazı", "description": "İlk yazını değerlendirt",
+                "earned": true, "progress": 1, "threshold": 1 } ]
+}
+```
+- Hafta Pazartesi başlar (Türkiye saati). "Çalışılan gün" = o gün en az bir yazı, kelime tekrarı, alıştırma veya test cevabı.
+- Haftalık hedef: "Bu hafta 3 / 5 gün" (7 günlük nokta dizisi: `active_dates_this_week`).
+- Seri, gün bitmeden kaybolmaz; kazanılan rozet geri alınmaz (cezalandırıcı olmayan tasarım, README 8.3).
+  Seri kopunca kırmızı uyarı yerine nazik bir dil kullanın ("Yeniden başlamak için harika bir gün").
+- Rozetler: kazanılmamışlar gri + `progress / threshold` ("3 / 10 yazı").
+
+---
+
+## 10. Sık karşılaşılan sorunlar
 
 | Sorun | Çözüm |
 |---|---|

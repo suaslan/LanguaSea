@@ -14,7 +14,8 @@ from app.learning import MIN_OBSERVATIONS
 from app.main import app
 from tests.fakes import FakeDb
 
-EMPTY_WRITING = {"total": 0, "last_7_days": 0, "grammar": None, "vocabulary": None,
+EMPTY_WRITING = {"total": 0, "last_7_days": 0, "last_30_days": 0, "errors_last_30_days": 0,
+                 "grammar": None, "vocabulary": None,
                  "mechanics": None, "sentence_structure": None, "coherence": None,
                  "task_completion": None}
 
@@ -25,7 +26,8 @@ def make_db(topics=(), writing=EMPTY_WRITING, reviews=None):
         ("from user_topic_mastery", list(topics)),
         ("from writing_submissions where user_id", [writing]),
         ("from writing_submissions s", []),
-        ("from user_vocabulary", [{"learning": 0, "strengthened": 0, "review_needed": 0, "due_now": 0}]),
+        ("from user_vocabulary", [{"total": 0, "new": 0, "learning": 0, "strengthened": 0,
+                               "review_needed": 0, "due_now": 0}]),
         ("from vocabulary_reviews", [reviews or {"total": 0, "remembered": 0}]),
     ])
 
@@ -62,6 +64,17 @@ def test_yeterli_gozlem_yoksa_enough_data_false(get_progress):
     assert flags == {"past simple": False, "verb be": True}
     # Zayıf konu yalnızca yeterli gözlemi olanlardan seçilir (README 5.5)
     assert data["weak_topics"] == ["verb be"]
+
+
+def test_gunluk_grafik_bos_gunde_ortalama_none(get_progress):
+    db = make_db()
+    db.rules.insert(0, ("generate_series", [
+        {"day": "2026-12-07", "count": 0, "average_score": None},
+        {"day": "2026-12-08", "count": 2, "average_score": Decimal("3.40")},
+    ]))
+    daily = get_progress(db)["writing"]["daily_last_7_days"]
+    assert daily[0]["average_score"] is None
+    assert daily[1] == {"day": "2026-12-08", "count": 2, "average_score": 3.4}
 
 
 def test_hatirlama_orani_hesaplanir(get_progress):

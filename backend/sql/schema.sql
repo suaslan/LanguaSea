@@ -34,6 +34,8 @@ create table questions (
   passage_id bigint references reading_passages (id),
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
+  -- 'placement' = seviye testi, 'practice' = Grammar Coach alıştırması (sql/007_grammar_practice.sql)
+  purpose text not null default 'placement' check (purpose in ('placement', 'practice')),
   check (skill <> 'reading' or passage_id is not null)
 );
 
@@ -47,7 +49,10 @@ create table user_profiles (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   -- README 4.1: isteğe bağlı öz değerlendirme (sql/002_profile_self_assessment.sql ile eklendi)
-  self_assessed_level text check (self_assessed_level in ('A1', 'A2', 'B1', 'B2', 'C1', 'C2'))
+  self_assessed_level text check (self_assessed_level in ('A1', 'A2', 'B1', 'B2', 'C1', 'C2')),
+  -- README 10.3: yazının yapay zekâya gönderilmesine kalıcı izin (sql/006_ai_writing_consent.sql)
+  -- NULL = karar verilmedi (izin yok), false = kapalı, true = izin verildi
+  allow_ai_writing_evaluation boolean
 );
 
 -- Test oturumları (README 3.6 AssessmentSessions)
@@ -248,3 +253,17 @@ alter table grammar_explanations enable row level security;
 alter table vocabulary_items enable row level security;
 alter table user_vocabulary enable row level security;
 alter table vocabulary_reviews enable row level security;
+
+-- Grammar Coach alıştırma cevapları (README 6.3; sql/007_grammar_practice.sql)
+create table practice_responses (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  question_id bigint not null references questions (id) on delete cascade,
+  selected_option smallint check (selected_option between 0 and 3),  -- NULL = "Bilmiyorum"
+  is_correct boolean not null,
+  response_time_ms integer check (response_time_ms >= 0),
+  created_at timestamptz not null default now()
+);
+
+create index practice_responses_user_idx on practice_responses (user_id, created_at);
+alter table practice_responses enable row level security;

@@ -5,6 +5,8 @@
 # - POST /vocabulary/reviews:       kart cevabını kaydeder, sonraki tekrar tarihini hesaplar
 # - GET  /vocabulary/items:         kelime havuzunu listeler (kişisel listeye eklemek için)
 # - POST /vocabulary/{item_id}/add: kelimeyi kişisel listeye ekler
+# - DELETE /vocabulary/{item_id}:   kelimeyi kişisel listeden çıkarır
+# - GET  /vocabulary/history:       son tekrarlar
 # - GET  /vocabulary/me:            kişisel kelime listesi ve durum sayıları
 #
 # README'ye uygunluk:
@@ -16,7 +18,7 @@
 import os
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from app.auth import get_current_user_id
@@ -156,11 +158,12 @@ def list_items(
     user_id=Depends(get_current_user_id),
     db=Depends(get_db),
 ):
-    # Kelime havuzu; seviye verilmezse kullanıcının seviyesi. in_my_list: kişisel listede mi?
+    # Kelime havuzu; seviye verilmezse kullanıcının seviyesi.
+    # in_my_list: kişisel listede mi? my_status: listedeyse durumu (değilse None)
     if level is None:
         level = get_vocabulary_level(db, user_id)
     items = db.execute(
-        f"select {ITEM_COLUMNS}, (uv.item_id is not null) as in_my_list "
+        f"select {ITEM_COLUMNS}, (uv.item_id is not null) as in_my_list, uv.status as my_status "
         "from vocabulary_items i "
         "left join user_vocabulary uv on uv.item_id = i.id and uv.user_id = %s "
         "where i.level = %s and i.is_active order by i.word",
@@ -180,6 +183,35 @@ def add_to_my_list(item_id: int, user_id=Depends(get_current_user_id), db=Depend
         (user_id, item_id),
     ).fetchone()
     return state
+
+
+@router.delete("/{item_id}", status_code=204)
+def remove_from_my_list(item_id: int, user_id=Depends(get_current_user_id), db=Depends(get_db)):
+    # Kelimeyi kişisel listeden çıkarır; artık tekrar kartlarında çıkmaz.
+    # Geçmiş tekrarlar (vocabulary_reviews) silinmez: gelişim panelindeki istatistikler bozulmasın.
+    removed = db.execute(
+        "delete from user_vocabulary where user_id = %s and item_id = %s returning item_id",
+        (user_id, item_id),
+    ).fetchone()
+    if removed is None:
+        raise HTTPException(status_code=404, detail="Kelime listende yok")
+
+
+@router.get("/history")
+def get_review_history(
+    limit: int = Query(default=50, ge=1, le=200),
+    user_id=Depends(get_current_user_id),
+    db=Depends(get_db),
+):
+    # Son tekrarlar, yeniden eskiye (Flutter'daki "tekrar geçmişi" ekranı)
+    reviews = db.execute(
+        "select r.id, r.item_id, i.word, r.result, r.step_before, r.step_after, "
+        "r.response_time_ms, r.reviewed_at "
+        "from vocabulary_reviews r join vocabulary_items i on i.id = r.item_id "
+        "where r.user_id = %s order by r.reviewed_at desc, r.id desc limit %s",
+        (user_id, limit),
+    ).fetchall()
+    return {"reviews": reviews}
 
 
 @router.get("/me")

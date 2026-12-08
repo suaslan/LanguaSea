@@ -108,3 +108,22 @@ def test_kisisel_liste_durum_sayilari(client_with):
     ])
     counts = client_with(db).get("/vocabulary/me").json()["counts"]
     assert counts == {"new": 0, "learning": 2, "strengthened": 1, "review_needed": 0}
+
+
+def test_listeden_cikarilir(client_with):
+    db = FakeDb([("delete from user_vocabulary", [{"item_id": 31}])])
+    assert client_with(db).delete("/vocabulary/31").status_code == 204
+    assert db.ran("vocabulary_reviews") == 0      # geçmiş tekrarlar silinmez
+
+
+def test_listede_olmayan_kelime_cikarilamaz_404(client_with):
+    assert client_with(FakeDb([])).delete("/vocabulary/31").status_code == 404
+
+
+def test_tekrar_gecmisi(client_with):
+    db = FakeDb([("from vocabulary_reviews r", [
+        {"id": 1, "item_id": 31, "word": "remote", "result": "easy", "step_before": 0,
+         "step_after": 1, "response_time_ms": None, "reviewed_at": "2026-12-05T10:00:00Z"},
+    ])])
+    data = client_with(db).get("/vocabulary/history?limit=10").json()
+    assert data["reviews"][0]["word"] == "remote"

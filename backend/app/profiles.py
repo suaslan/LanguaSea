@@ -8,6 +8,7 @@
 # - 3.6 UserProfiles: öğrenme hedefi, çalışma süresi ve kullanıcı tercihleri
 # - 2.3: öğrenme amaçlarından biri veya birkaçı seçilebilir
 # - 4.1: isteğe bağlı öz değerlendirme; test sonucunun yerine geçmez
+# - 10.3: yazının yapay zekâya gönderilmesine kalıcı izin (PUT /profile/me/ai-writing-consent)
 # - 10.1: kullanıcı yalnızca KENDİ profilini okuyup değiştirebilir
 #   (adreslerde kullanıcı numarası yok; kimlik her zaman token'dan gelir: /profile/me)
 
@@ -36,9 +37,14 @@ class ProfileRequest(BaseModel):
     self_assessed_level: Level | None = None
 
 
+class AiConsentRequest(BaseModel):
+    # README 10.3: yazının yapay zekâya gönderilmesine kalıcı izin (true = izin, false = geri al)
+    allow_ai_writing_evaluation: bool
+
+
 PROFILE_COLUMNS = (
     "learning_goals, daily_minutes, preferred_language, self_assessed_level, "
-    "created_at, updated_at"
+    "allow_ai_writing_evaluation, created_at, updated_at"
 )
 
 
@@ -53,7 +59,13 @@ def get_my_profile(user_id=Depends(get_current_user_id), db=Depends(get_db)):
     ).fetchone()
     if profile is None:
         raise HTTPException(status_code=404, detail="Profil henüz oluşturulmadı")
-    return profile
+
+    # Seviye testi tamamlandı mı? Flutter açılışta buna göre test ekranını ya da ana sayfayı açar.
+    completed = db.execute(
+        "select 1 from assessment_sessions where user_id = %s and status = 'completed' limit 1",
+        (user_id,),
+    ).fetchone()
+    return {**profile, "assessment_completed": completed is not None}
 
 
 @router.put("/me")
@@ -80,6 +92,24 @@ def save_my_profile(
         (user_id, goals, body.daily_minutes, body.preferred_language,
          body.self_assessed_level),
     ).fetchone()
+    return profile
+
+
+@router.put("/me/ai-writing-consent")
+def set_ai_writing_consent(
+    body: AiConsentRequest,
+    user_id=Depends(get_current_user_id),
+    db=Depends(get_db),
+):
+    # Kalıcı AI iznini açar ya da kapatır (README 10.3). Profil ekranındaki anahtar bunu kullanır.
+    # İzin kapalıyken Writing değerlendirmesi 403 verir ve yapay zekâ hiç çağrılmaz (writing.py).
+    profile = db.execute(
+        "update user_profiles set allow_ai_writing_evaluation = %s, updated_at = now() "
+        f"where user_id = %s returning {PROFILE_COLUMNS}",
+        (body.allow_ai_writing_evaluation, user_id),
+    ).fetchone()
+    if profile is None:
+        raise HTTPException(status_code=404, detail="Profil henüz oluşturulmadı")
     return profile
 
 

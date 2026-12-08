@@ -86,5 +86,9 @@ def get_current_user_id(
     except jwt.PyJWTError:
         raise unauthorized("Geçersiz token")
 
-    # "sub" (subject): token'ın sahibi olan kullanıcının UUID'si
-    return claims["sub"]
+    # "sub" (subject): token'ın sahibi olan kullanıcının UUID'si.
+    # İmzası doğru ama "sub" alanı olmayan bir token kullanıcıyı tanımlamaz → 401
+    user_id = claims.get("sub")
+    if not user_id:
+        raise unauthorized("Geçersiz token: kullanıcı kimliği yok")
+    return user_id

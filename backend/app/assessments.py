@@ -64,6 +64,23 @@ def require_in_progress(session):
 @router.post("", status_code=201)
 def start_assessment(user_id=Depends(get_current_user_id), db=Depends(get_db)):
     # Yeni bir test oturumu başlatır.
+    # 1) Önce onboarding: profil yoksa test başlatılmaz (README 4.1: onboarding → seviye tespiti)
+    profile = db.execute(
+        "select 1 from user_profiles where user_id = %s", (user_id,)
+    ).fetchone()
+    if profile is None:
+        raise HTTPException(status_code=409, detail="Seviye testinden önce onboarding'i tamamla")
+
+    # 2) Seviye testi bir kez çözülür: test sadece başlangıç tahminidir, sonrasında seviye
+    #    günlük çalışmalarla güncellenir (tasarım ilkesi). Tekrar çözmek test sonucunu ve
+    #    pratikle güncellenen seviyeleri ezer, konu ustalığını da ikinci kez besler.
+    completed = db.execute(
+        "select 1 from assessment_sessions where user_id = %s and status = 'completed' limit 1",
+        (user_id,),
+    ).fetchone()
+    if completed is not None:
+        raise HTTPException(status_code=409, detail="Seviye testini daha önce tamamladın")
+
     session = db.execute(
         "insert into assessment_sessions (user_id) values (%s) "
         "returning id, status, started_at",
@@ -84,13 +101,14 @@ def get_questions(session_id: int, user_id=Depends(get_current_user_id), db=Depe
 
     passages = db.execute(
         "select id, level, title, body from reading_passages "
-        "where id in (select passage_id from questions where is_active and skill = 'reading') "
+        "where id in (select passage_id from questions "
+        "where is_active and purpose = 'placement' and skill = 'reading') "
         "order by level"
     ).fetchall()
 
     questions = db.execute(
         "select id, skill, level, prompt, options, passage_id from questions "
-        "where is_active and skill = any(%s) "
+        "where is_active and purpose = 'placement' and skill = any(%s) "
         "order by skill, level, id",
         (TEST_SKILLS,),
     ).fetchall()
@@ -113,7 +131,7 @@ def save_answers(
     question_ids = [answer.question_id for answer in body.answers]
     rows = db.execute(
         "select id, correct_option from questions "
-        "where is_active and skill = any(%s) and id = any(%s)",
+        "where is_active and purpose = 'placement' and skill = any(%s) and id = any(%s)",
         (TEST_SKILLS, question_ids),
     ).fetchall()
     correct_by_id = {row["id"]: row["correct_option"] for row in rows}

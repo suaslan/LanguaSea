@@ -2,8 +2,10 @@
 #
 # Bu dosya ne işe yarar?
 # - GET  /writing/tasks:       kullanıcının seviyesine uygun yazma görevlerini verir.
+# - GET  /writing/tasks/{id}:  tek bir görevin ayrıntısı.
 # - POST /writing/submissions: yazıyı yapay zekâya değerlendirtir, sonucu kaydeder ve
 #                              öğrenen modeli (konu ustalığı) günceller.
+# - GET  /writing/submissions: önceki yazılar; /writing/submissions/{id}: bir yazının geri bildirimi.
 #
 # README'ye uygunluk:
 # - 6.2: 6 ölçütlü rubrik; geri bildirim = orijinal ifade, düzeltme, açıklama, alternatif
@@ -53,7 +55,8 @@ def count_words(text):
 def get_profile(db, user_id):
     # Profil yoksa 404: Flutter bunu görünce onboarding ekranını açar (profiles.py ile aynı kural).
     profile = db.execute(
-        "select learning_goals, self_assessed_level from user_profiles where user_id = %s",
+        "select learning_goals, self_assessed_level, allow_ai_writing_evaluation "
+        "from user_profiles where user_id = %s",
         (user_id,),
     ).fetchone()
     if profile is None:
@@ -172,6 +175,79 @@ def list_tasks(
     return {"level": level, "tasks": tasks}
 
 
+@router.get("/tasks/{task_id}")
+def get_task(task_id: int, _user_id=Depends(get_current_user_id), db=Depends(get_db)):
+    # Tek bir görevin ayrıntısı (Flutter'da görev sayfası doğrudan açıldığında)
+    task = db.execute(
+        "select id, level, title, instructions, min_words, max_words "
+        "from writing_tasks where id = %s and is_active",
+        (task_id,),
+    ).fetchone()
+    if task is None:
+        raise HTTPException(status_code=404, detail="Yazma görevi bulunamadı")
+    return task
+
+
+@router.get("/submissions")
+def list_submissions(user_id=Depends(get_current_user_id), db=Depends(get_db)):
+    # Kullanıcının önceki yazıları, yeniden eskiye (README 8.1: geçmiş yazılar).
+    # Sadece kendi yazıları döner (README 10.1).
+    submissions = db.execute(
+        "select s.id, s.task_id, t.title as task_title, s.level_at_submission as level, "
+        "s.word_count, s.created_at, "
+        "round((s.grammar_score + s.vocabulary_score + s.mechanics_score "
+        "+ s.sentence_structure_score + s.coherence_score)::numeric / 5, 1) as average_score, "
+        "(select count(*) from writing_errors e where e.submission_id = s.id) as error_count "
+        "from writing_submissions s left join writing_tasks t on t.id = s.task_id "
+        "where s.user_id = %s order by s.created_at desc, s.id desc limit 50",
+        (user_id,),
+    ).fetchall()
+    return {"submissions": submissions}
+
+
+@router.get("/submissions/{submission_id}")
+def get_submission(submission_id: int, user_id=Depends(get_current_user_id), db=Depends(get_db)):
+    # Tek bir yazının metni, puanları ve hataları (geri bildirimi daha sonra yeniden görmek için).
+    # Başkasının yazısı istenirse de 404 döner: yazının var olduğu bile belli edilmez (README 10.1).
+    row = db.execute(
+        "select s.id, s.task_id, t.title as task_title, s.body, s.word_count, "
+        "s.level_at_submission as level, s.created_at, s.overall_comment, "
+        "s.grammar_score, s.vocabulary_score, s.mechanics_score, s.sentence_structure_score, "
+        "s.coherence_score, s.task_completion_score "
+        "from writing_submissions s left join writing_tasks t on t.id = s.task_id "
+        "where s.id = %s and s.user_id = %s",
+        (submission_id, user_id),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Yazı bulunamadı")
+
+    errors = db.execute(
+        "select criterion, topic, original, correction, explanation, alternative "
+        "from writing_errors where submission_id = %s order by id",
+        (submission_id,),
+    ).fetchall()
+
+    return {
+        "submission_id": row["id"],
+        "task_id": row["task_id"],
+        "task_title": row["task_title"],
+        "body": row["body"],
+        "created_at": row["created_at"],
+        "level": row["level"],
+        "word_count": row["word_count"],
+        "scores": {
+            "grammar": row["grammar_score"],
+            "vocabulary": row["vocabulary_score"],
+            "mechanics": row["mechanics_score"],
+            "sentence_structure": row["sentence_structure_score"],
+            "coherence": row["coherence_score"],
+            "task_completion": row["task_completion_score"],
+        },
+        "errors": attach_grammar_notes(db, errors),
+        "summary": row["overall_comment"],
+    }
+
+
 @router.post("/submissions", status_code=201)
 def create_submission(
     body: SubmissionRequest,
@@ -190,28 +266,36 @@ def create_submission(
     task = None
     if body.task_id is not None:
         task = db.execute(
-            "select id, instructions, max_words from writing_tasks where id = %s and is_active",
+            "select id, instructions, min_words, max_words from writing_tasks where id = %s and is_active",
             (body.task_id,),
         ).fetchone()
         if task is None:
             raise HTTPException(status_code=404, detail="Yazma görevi bulunamadı")
 
-    # 3) Kelime sınırı (görevin sınırı ya da genel sınır)
+    # 3) Kelime sınırı: görevin alt ve üst sınırı; serbest yazıda 1–MAX_WORDS
     text = body.body.strip()
     word_count = count_words(text)
+    min_words = task["min_words"] if task else 1
     max_words = task["max_words"] if task else MAX_WORDS
-    if word_count == 0 or word_count > max_words:
+    if word_count < max(min_words, 1) or word_count > max_words:
         raise HTTPException(
             status_code=422,
-            detail=f"Yazı 1 ile {max_words} kelime arasında olmalı (şu an {word_count}).",
+            detail=f"Yazı {min_words} ile {max_words} kelime arasında olmalı (şu an {word_count}).",
         )
 
-    # 4) Kişiselleştirme bilgileri: seviye, hedefler, zayıf konular (README 5.1)
+    # 4) Kalıcı AI izni (README 10.3): izin yoksa (NULL veya false) yazı yapay zekâya gönderilmez
     profile = get_profile(db, user_id)
+    if profile["allow_ai_writing_evaluation"] is not True:
+        raise HTTPException(
+            status_code=403,
+            detail="Yazının yapay zekâyla değerlendirilmesine izin vermedin. Profil > Gizlilik bölümünden açabilirsin.",
+        )
+
+    # 5) Kişiselleştirme bilgileri: seviye, hedefler, zayıf konular (README 5.1)
     level = get_writing_level(db, user_id, profile)
     weak = get_weak_topics(db, user_id)
 
-    # 5) Yapay zekâ değerlendirmesi
+    # 6) Yapay zekâ değerlendirmesi
     try:
         result = evaluate_writing(
             text, level, profile["learning_goals"], weak,
@@ -227,7 +311,7 @@ def create_submission(
     feedback = result["feedback"]
     scores = feedback["scores"]
 
-    # 6) Yazıyı ve puanları kaydet (README 3.6)
+    # 7) Yazıyı ve puanları kaydet (README 3.6)
     submission = db.execute(
         "insert into writing_submissions "
         "(user_id, task_id, body, word_count, level_at_submission, "
@@ -241,7 +325,7 @@ def create_submission(
          feedback["summary"], result["model"], result["input_tokens"], result["output_tokens"]),
     ).fetchone()
 
-    # 7) Her hatayı ayrı satır olarak kaydet (README 5.1: hata örüntüleri)
+    # 8) Her hatayı ayrı satır olarak kaydet (README 5.1: hata örüntüleri)
     for error in feedback["errors"]:
         db.execute(
             "insert into writing_errors "
@@ -251,16 +335,16 @@ def create_submission(
              error["correction"], error["explanation"], error["alternative"]),
         )
 
-    # 8) Öğrenen modeli güncelle (README 5.5)
+    # 9) Öğrenen modeli güncelle (README 5.5)
     update_topic_mastery(db, user_id, feedback["errors"])
 
-    # 9) Şu anki writing seviyesini pratikle güncelle (tasarım ilkesi: test sadece başlangıçtır)
+    # 10) Şu anki writing seviyesini pratikle güncelle (tasarım ilkesi: test sadece başlangıçtır)
     level_change = update_writing_level(db, user_id, level)
 
-    # 10) RAG: her hatanın yanına konusunun doğrulanmış anlatımını ekle (README 6.3, 6.7)
+    # 11) RAG: her hatanın yanına konusunun doğrulanmış anlatımını ekle (README 6.3, 6.7)
     errors = attach_grammar_notes(db, feedback["errors"])
 
-    # 11) Flutter'a geri bildirimi gönder
+    # 12) Flutter'a geri bildirimi gönder
     return {
         "submission_id": submission["id"],
         "created_at": submission["created_at"],
