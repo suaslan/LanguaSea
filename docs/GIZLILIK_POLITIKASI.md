@@ -52,13 +52,13 @@ sonuçları, yazılar ve geri bildirimler, kelime listesi ve tekrar geçmişi, a
 ustalıkları. **Bu işlem geri alınamaz.**
 
 Giriş hesabın (e-posta) bu işlemle silinmez ve tekrar giriş yapabilirsin. Hesabın tamamen silinmesi için
-`[iletişim e-postası]` adresine yaz.
+`aslansuelif@gmail.com` adresine yaz.
 
 ## 5. Haklarının kullanımı
 
 KVKK ve GDPR kapsamında verine erişme, düzeltme ve silme talep edebilirsin. Verilerinin büyük bölümünü
 uygulamada zaten görürsün (gelişim paneli, yazı geçmişi, kelime listesi). Başvurular için:
-`[iletişim e-postası]`.
+`aslansuelif@gmail.com`.
 
 ## 6. Güvenlik
 
