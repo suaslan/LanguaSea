@@ -46,3 +46,15 @@ def calculate_level(answers):
             break             # geçilemedi, dur
 
     return result
+
+def priority_skills(results):
+    # Seviye testi sonrası "öncelikli gelişim alanı" (README 4.5): en düşük seviyedeki beceriler.
+    # results: [{"skill": "grammar", "estimated_level": "B1"}, ...]
+    # Bütün beceriler aynı seviyedeyse öncelik belirtilmez (boş liste): ayırt edici bir fark yoktur.
+    if not results:
+        return []
+    ranks = [LEVELS.index(result["estimated_level"]) for result in results]
+    lowest = min(ranks)
+    if lowest == max(ranks):
+        return []
+    return [result["skill"] for result, rank in zip(results, ranks) if rank == lowest]

@@ -151,6 +151,14 @@ class ProfileScreen extends ConsumerWidget {
                       'AI değerlendirmesi öncesi verilecek onay hakkında.',
                   onTap: () => _showPrivacyInformation(context),
                 ),
+                const SizedBox(height: 10),
+                _buildAccountAction(
+                  icon: Icons.delete_forever_outlined,
+                  title: 'Verilerimi sil',
+                  subtitle:
+                      'Profilini, yazılarını, kelime listeni ve sonuçlarını kalıcı olarak sil.',
+                  onTap: () => _confirmDeleteData(context, ref),
+                ),
                 const SizedBox(height: 14),
                 _buildLogoutButton(context),
               ],
@@ -468,9 +476,20 @@ class ProfileScreen extends ConsumerWidget {
             'Gizlilik bilgileri',
             style: TextStyle(color: _primaryText),
           ),
-          content: const Text(
-            'Writing metnin yalnızca kalıcı AI iznini açıp gönderim öncesi bilgilendirmeyi kabul ettiğinde değerlendirme için AI hizmetine gönderilir. İzni istediğin zaman bu profilden geri alabilirsin.',
-            style: TextStyle(color: _secondaryText, height: 1.5),
+          content: const SingleChildScrollView(
+            child: Text(
+              'Saklanan veriler: e-posta (giriş için), profil tercihlerin, seviye testi cevapların, '
+              'yazıların ve geri bildirimleri, kelime listen ve alıştırma cevapların.\n\n'
+              'Yapay zekâ: Writing metnin yalnızca kalıcı AI iznini açıp gönderim öncesi '
+              'bilgilendirmeyi kabul ettiğinde, görev yönergesi, seviyen ve zayıf konularınla '
+              'birlikte değerlendirme için yapay zekâ servisine (Anthropic) gönderilir. '
+              'E-postan ve kullanıcı kimliğin gönderilmez. İzni istediğin zaman bu profilden geri '
+              'alabilirsin.\n\n'
+              'Silme: "Verilerimi sil" ile bütün öğrenme verilerini kalıcı olarak silebilirsin.\n\n'
+              'Ayrıntılar için docs/GIZLILIK_POLITIKASI.md dosyasına bak. Yapay zekâ geri '
+              'bildirimleri öğrenme desteğidir; resmî sınav sonucu değildir.',
+              style: TextStyle(color: _secondaryText, height: 1.5),
+            ),
           ),
           actions: [
             TextButton(
@@ -480,6 +499,57 @@ class ProfileScreen extends ConsumerWidget {
           ],
         ),
       );
+
+  // "Verilerimi sil" (README 10.1, 10.2): onay sonrası backend bütün öğrenme verisini siler,
+  // ardından oturum kapatılır. Giriş hesabı kalır; tekrar girince onboarding baştan başlar.
+  Future<void> _confirmDeleteData(BuildContext context, WidgetRef ref) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _surface,
+        title: const Text(
+          'Verilerini sil',
+          style: TextStyle(color: _primaryText),
+        ),
+        content: const Text(
+          'Profilin, seviye testi sonuçların, yazıların ve geri bildirimleri, kelime listen ve '
+          'alıştırma cevapların kalıcı olarak silinir. Bu işlem geri alınamaz.\n\n'
+          'Giriş hesabın silinmez; tekrar giriş yaparak baştan başlayabilirsin.',
+          style: TextStyle(color: _secondaryText, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Vazgeç'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text(
+              'Her şeyi sil',
+              style: TextStyle(color: Color(0xFFFF9999)),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldDelete != true || !context.mounted) return;
+
+    try {
+      await ref.read(profileRepositoryProvider).deleteMyData();
+      await Supabase.instance.client.auth.signOut();
+
+      if (context.mounted) {
+        context.go(AppRoutes.login);
+      }
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Veriler silinemedi: $error')),
+        );
+      }
+    }
+  }
 
   Widget _buildLogoutButton(BuildContext context) {
     return OutlinedButton.icon(

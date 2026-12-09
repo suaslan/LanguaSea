@@ -196,6 +196,9 @@ class FakeProfileRepository implements ProfileRepository {
   Future<void> setAiWritingConsent(bool allowed) => throw UnimplementedError();
 
   @override
+  Future<void> deleteMyData() => throw UnimplementedError();
+
+  @override
   Future<Profile> getMyProfile() async => _profile();
 
   @override

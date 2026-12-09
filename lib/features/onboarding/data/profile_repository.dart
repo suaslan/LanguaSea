@@ -9,6 +9,7 @@ import 'profile.dart';
 //   GET /profile/me/levels   → beceri seviyeleri
 //   PUT /profile/me          → onboarding / profil düzenleme
 //   PUT /profile/me/ai-writing-consent → kalıcı AI izni (README 10.3)
+//   DELETE /profile/me/data?confirm=true → bütün öğrenme verisini siler (README 10.1, 10.2)
 class ProfileRepository {
   const ProfileRepository(this._apiClient);
 
@@ -45,6 +46,12 @@ class ProfileRepository {
       '/profile/me/ai-writing-consent',
       body: {'allow_ai_writing_evaluation': allowed},
     );
+  }
+
+  // "Verilerimi sil": profil, test sonuçları, yazılar, kelime listesi ve alıştırma cevapları kalıcı
+  // olarak silinir. Geri alınamaz; giriş hesabı (e-posta) kalır.
+  Future<void> deleteMyData() async {
+    await _apiClient.delete('/profile/me/data?confirm=true');
   }
 
   // Profil cevabına seviyeleri ve ekranların beklediği durum alanlarını ekler.

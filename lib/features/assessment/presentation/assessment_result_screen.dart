@@ -14,12 +14,20 @@ class AssessmentResultScreen extends StatelessWidget {
   static const _text = Color(0xFFE8F5F4);
   static const _muted = Color(0xFFA4C4CA);
 
+  static List<String> _names(Object? value) =>
+      (value as List<dynamic>? ?? const []).map((e) => e.toString()).toList();
+
   @override
   Widget build(BuildContext context) {
     final results = (result['results'] as List<dynamic>? ?? [])
         .whereType<Map>()
         .map((item) => Map<String, dynamic>.from(item))
         .toList();
+    final focus = result['focus'] is Map
+        ? Map<String, dynamic>.from(result['focus'] as Map)
+        : const <String, dynamic>{};
+    final prioritySkills = _names(focus['skills']);
+    final weakTopics = _names(focus['weak_topics']);
 
     return Scaffold(
       backgroundColor: _background,
@@ -121,6 +129,51 @@ class AssessmentResultScreen extends StatelessWidget {
                             },
                           ),
                   ),
+                  if (prioritySkills.isNotEmpty || weakTopics.isNotEmpty) ...[
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: _surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: _accent.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Öncelikli gelişim alanların',
+                            style: TextStyle(
+                              color: _text,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          if (prioritySkills.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              'Beceri: ${prioritySkills.map((name) => name.toUpperCase()).join(', ')}',
+                              style: const TextStyle(
+                                color: _muted,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                          if (weakTopics.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              'Konu: ${weakTopics.join(', ')}',
+                              style: const TextStyle(
+                                color: _muted,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   Text(
                     result['note']?.toString() ?? 'Bu sonuç tahmini CEFR düzeyidir; resmî sınav sonucu veya sertifika değildir.',
                     textAlign: TextAlign.center,

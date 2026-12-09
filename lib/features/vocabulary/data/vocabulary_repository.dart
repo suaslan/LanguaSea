@@ -109,6 +109,7 @@ class VocabularyRepository {
             'cefr_level': item['level'],
             'meaning': item['meaning_tr'],
             'phonetic': item['pronunciation'],
+            'part_of_speech': item['part_of_speech'],
             'example_sentence': item['example'],
             'example_translation': null,
             'saved_status': item[statusKey],
