@@ -1,6 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Uygulamanın backend ve Supabase ile konuşabilmesi için internet izni (yayın sürümünde de gerekli). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- GEÇİCİ (demo): yerel ağdaki backend'e http:// ile bağlanabilmek için. Backend HTTPS ile
+         yayına alındığında bu satır kaldırılmalı (README 10.1). -->
     <application
-        android:label="frontend"
+        android:usesCleartextTraffic="true"
+        android:label="LanguaSea"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
