@@ -121,6 +121,12 @@ void main() {
       await ProfileRepository(api).setAiWritingConsent(false);
       expect(api.calls.single.$2, {'allow_ai_writing_evaluation': false});
     });
+
+    test('"Verilerimi sil" onay parametresiyle doğru adrese gider', () async {
+      final api = FakeApiClient({'DELETE /profile/me/data?confirm=true': null});
+      await ProfileRepository(api).deleteMyData();
+      expect(api.calls.single.$1, 'DELETE /profile/me/data?confirm=true');
+    });
   });
 
   group('Yazma', () {
@@ -256,6 +262,46 @@ void main() {
       expect(cards.first.meaning, 'uzaktan');
       expect(cards.first.phonetic, '/rɪˈməʊt/');
     });
+
+    test(
+      'kelime türü kartta Türkçe etiketle gösterilir (README 6.4)',
+      () async {
+        final api = FakeApiClient({
+          'GET /vocabulary/review': {
+            'level': 'B2',
+            'due': [
+              {...word, 'status': 'learning'},
+            ],
+            'new': [
+              {
+                ...word,
+                'id': 32,
+                'part_of_speech': 'phrase',
+                'pronunciation': null,
+              },
+              {
+                ...word,
+                'id': 33,
+                'part_of_speech': null,
+                'pronunciation': null,
+              },
+            ],
+          },
+        });
+        final cards = (await VocabularyRepository(api).getStudySession()).cards;
+        expect(cards[0].partOfSpeech, 'adjective');
+        expect(cards[0].typeLabel, 'sıfat (adjective)');
+        expect(cards[0].pronunciationLine, '/rɪˈməʊt/  ·  sıfat (adjective)');
+        expect(
+          cards[1].pronunciationLine,
+          'kalıp (phrase)',
+        ); // telaffuz yoksa sadece tür
+        expect(
+          cards[2].pronunciationLine,
+          isNull,
+        ); // ikisi de yoksa satır gösterilmez
+      },
+    );
 
     test('cevap ve listeye ekleme/çıkarma doğru adreslere gider', () async {
       final api = FakeApiClient({

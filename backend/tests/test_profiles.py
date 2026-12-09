@@ -134,3 +134,53 @@ def test_profil_test_tamamlanma_bilgisini_icerir():
             assert data["assessment_completed"] is completed
     finally:
         app.dependency_overrides.clear()
+
+
+# --- "Verilerimi sil" (README 10.1, 10.2) ---
+
+def delete_data(db, query=""):
+    def fake_db():
+        yield db
+    app.dependency_overrides[get_db] = fake_db
+    app.dependency_overrides[get_current_user_id] = lambda: "test-kullanici"
+    try:
+        return TestClient(app).delete(f"/profile/me/data{query}")
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_onay_olmadan_veri_silinmez_422():
+    from tests.fakes import FakeDb
+    db = FakeDb([])
+    assert delete_data(db).status_code == 422
+    assert delete_data(db, "?confirm=false").status_code == 422
+    assert db.queries == []   # hiçbir şey silinmedi
+
+
+def test_onayla_butun_ogrenme_verisi_siralamayla_silinir_204():
+    from tests.fakes import FakeDb
+    from app.profiles import USER_DATA_TABLES
+    db = FakeDb([])
+    response = delete_data(db, "?confirm=true")
+
+    assert response.status_code == 204
+    deleted = [query.split()[2] for query, _ in db.queries]   # "delete from <tablo> where ..."
+    assert deleted == USER_DATA_TABLES
+    assert deleted[-1] == "user_profiles"                     # profil en son silinir
+    # her silme sadece giriş yapan kullanıcıya bağlıdır
+    assert all(params == ("test-kullanici",) for _, params in db.queries)
+
+
+def test_silinen_tablolar_semadaki_kullanici_tablolariyla_ayni():
+    # Yeni bir kullanıcı tablosu eklenip silme listesine unutulursa bu test yakalar.
+    import re
+    from pathlib import Path
+    from app.profiles import USER_DATA_TABLES
+
+    schema = (Path(__file__).parent.parent / "sql" / "schema.sql").read_text(encoding="utf-8")
+    tables = {}
+    for match in re.finditer(r"create table (\w+) \((.*?)\n\);", schema, re.S):
+        tables[match.group(1)] = match.group(2)
+    # Doğrudan auth.users'a bağlı (user_id sütunlu) tablolar
+    owned = {name for name, body in tables.items() if re.search(r"user_id uuid", body)}
+    assert owned == set(USER_DATA_TABLES)

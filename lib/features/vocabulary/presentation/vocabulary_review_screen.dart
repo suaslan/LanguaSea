@@ -112,7 +112,7 @@ class _VocabularyReviewScreenState
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (word.phonetic case final phonetic?)
+                  if (word.pronunciationLine case final phonetic?)
                     Text(
                       phonetic,
                       style: const TextStyle(

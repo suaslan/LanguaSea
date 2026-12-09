@@ -430,7 +430,7 @@ class _WordCard extends StatelessWidget {
         ),
         Row(
           children: [
-            if (word.phonetic case final phonetic?)
+            if (word.pronunciationLine case final phonetic?)
               Expanded(
                 child: Text(
                   phonetic,

@@ -5,6 +5,7 @@ class VocabularyWord {
     required this.cefrLevel,
     this.meaning,
     this.phonetic,
+    this.partOfSpeech,
     this.exampleSentence,
     this.exampleTranslation,
     this.savedStatus,
@@ -15,6 +16,7 @@ class VocabularyWord {
   final String cefrLevel;
   final String? meaning;
   final String? phonetic;
+  final String? partOfSpeech;
   final String? exampleSentence;
   final String? exampleTranslation;
   final String? savedStatus;
@@ -25,10 +27,35 @@ class VocabularyWord {
     cefrLevel: json['cefr_level'] as String,
     meaning: json['meaning'] as String?,
     phonetic: json['phonetic'] as String?,
+    partOfSpeech: json['part_of_speech'] as String?,
     exampleSentence: json['example_sentence'] as String?,
     exampleTranslation: json['example_translation'] as String?,
     savedStatus: json['saved_status'] as String?,
   );
+
+  static const _typeNames = {
+    'noun': 'isim',
+    'verb': 'fiil',
+    'adjective': 'sıfat',
+    'adverb': 'zarf',
+    'phrase': 'kalıp',
+    'preposition': 'edat',
+    'conjunction': 'bağlaç',
+  };
+
+  /// Kelime türü, ör. "isim (noun)" (README 6.4). Tür bilinmiyorsa null.
+  String? get typeLabel {
+    final type = partOfSpeech;
+    if (type == null || type.isEmpty) return null;
+    final turkish = _typeNames[type];
+    return turkish == null ? type : '$turkish ($type)';
+  }
+
+  /// Kartta telaffuzun yanında gösterilen satır: "/rɪˈməʊt/ · sıfat (adjective)".
+  String? get pronunciationLine {
+    final parts = [phonetic, typeLabel].whereType<String>().toList();
+    return parts.isEmpty ? null : parts.join('  ·  ');
+  }
 }
 
 class VocabularyStats {

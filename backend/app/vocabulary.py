@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field
 from app.auth import get_current_user_id
 from app.db import get_db
 from app.srs import days_until_review, next_status, next_step
+from app.word_selection import context_order
 
 router = APIRouter(prefix="/vocabulary", tags=["Kelime tekrarı"])
 
@@ -96,12 +97,19 @@ def get_review_cards(user_id=Depends(get_current_user_id), db=Depends(get_db)):
     new_limit = max(DAILY_NEW_WORDS - started_today, 0)
 
     level = get_vocabulary_level(db, user_id)
+
+    # Kullanıcının hedefine uyan kelimeler önce gelir (README 2.3, 5.5); seviye filtresi aynı kalır.
+    profile = db.execute(
+        "select learning_goals from user_profiles where user_id = %s", (user_id,)
+    ).fetchone()
+    order = context_order(profile["learning_goals"] if profile else [])
+
     new_words = db.execute(
         f"select {ITEM_COLUMNS} from vocabulary_items i "
         "where i.level = %s and i.is_active and not exists ("
         "  select 1 from user_vocabulary uv where uv.user_id = %s and uv.item_id = i.id) "
-        "order by i.id limit %s",
-        (level, user_id, new_limit),
+        "order by coalesce(array_position(%s::text[], i.context), 99), i.id limit %s",
+        (level, user_id, order, new_limit),
     ).fetchall()
 
     return {

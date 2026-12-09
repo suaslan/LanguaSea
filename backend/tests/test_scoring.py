@@ -3,7 +3,7 @@
 # Çalıştırma (backend klasöründe, sanal ortam etkinken):
 #   python -m pytest
 
-from app.scoring import calculate_level
+from app.scoring import calculate_level, priority_skills
 
 
 def make_answers(results):
@@ -71,3 +71,26 @@ def test_tum_seviyeler_gecilirse_C2():
 def test_bos_cevap_listesi_cokmez():
     # Uç durum: hiç cevap yoksa program çökmemeli, A1 dönmeli
     assert calculate_level([]) == "A1"
+
+def result(skill, level):
+    return {"skill": skill, "estimated_level": level}
+
+
+def test_oncelikli_beceri_en_dusuk_seviyedekilerdir():
+    # README 4.5: öncelikli gelişim alanları
+    results = [result("grammar", "B1"), result("vocabulary", "A2"), result("reading", "B1")]
+    assert priority_skills(results) == ["vocabulary"]
+
+
+def test_en_dusuk_seviyede_birden_cok_beceri_varsa_hepsi_gelir():
+    results = [result("grammar", "A2"), result("vocabulary", "A2"), result("reading", "B2")]
+    assert priority_skills(results) == ["grammar", "vocabulary"]
+
+
+def test_bütün_beceriler_ayni_seviyedeyse_oncelik_belirtilmez():
+    results = [result("grammar", "B1"), result("vocabulary", "B1"), result("reading", "B1")]
+    assert priority_skills(results) == []
+
+
+def test_sonuc_yoksa_oncelik_belirtilmez():
+    assert priority_skills([]) == []

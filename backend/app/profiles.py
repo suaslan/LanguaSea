@@ -14,7 +14,7 @@
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 
 from app.auth import get_current_user_id
@@ -123,3 +123,36 @@ def get_my_levels(user_id=Depends(get_current_user_id), db=Depends(get_db)):
         (user_id,),
     ).fetchall()
     return {"levels": levels}
+
+
+# Kullanıcının bütün öğrenme verileri. Sıra önemlidir: önce bağlı kayıtlar, en sonda profil.
+# - writing_submissions silinince hata kayıtları (writing_errors) da silinir (ON DELETE CASCADE).
+# - assessment_sessions silinince cevaplar ve test sonuçları da silinir (ON DELETE CASCADE).
+# Giriş hesabı (Supabase Auth) bu işlemle silinmez; bunun için servis anahtarı gerekir.
+USER_DATA_TABLES = [
+    "practice_responses",
+    "vocabulary_reviews",
+    "user_vocabulary",
+    "writing_submissions",
+    "assessment_sessions",
+    "user_skill_levels",
+    "user_topic_mastery",
+    "user_profiles",
+]
+
+
+@router.delete("/me/data", status_code=204)
+def delete_my_data(
+    confirm: bool = Query(False),
+    user_id=Depends(get_current_user_id),
+    db=Depends(get_db),
+):
+    # "Verilerimi sil" (README 10.1, 10.2): kullanıcının bütün öğrenme verisini kalıcı olarak siler.
+    # Yanlışlıkla çağrılmasın diye ?confirm=true zorunludur. Sadece giriş yapan kullanıcının
+    # kayıtları silinir (user_id her sorguda bağlanır). Geri alınamaz; hesabın kendisi kalır.
+    if not confirm:
+        raise HTTPException(status_code=422, detail="Silme işlemi için confirm=true gerekli")
+
+    for table in USER_DATA_TABLES:
+        db.execute(f"delete from {table} where user_id = %s", (user_id,))
+    return Response(status_code=204)

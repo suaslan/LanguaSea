@@ -34,7 +34,17 @@ from app.vocabulary import router as vocabulary_router
 from app.weekly import router as weekly_router
 from app.writing import router as writing_router
 
-app = FastAPI(title="LanguaSea API")  # Uygulamamız; bütün endpoint'ler bu nesneye eklenir
+def docs_settings(app_env):
+    # API belge sayfaları (/docs, /redoc, /openapi.json) geliştirmede açıktır.
+    # Yayında (APP_ENV=production) kapatılır: bütün endpoint'lerin listesini herkese göstermemek için
+    # (README 10.1).
+    if app_env == "production":
+        return {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    return {}
+
+
+# Uygulamamız; bütün endpoint'ler bu nesneye eklenir
+app = FastAPI(title="LanguaSea API", **docs_settings(os.getenv("APP_ENV")))
 
 # CORS: tarayıcıda çalışan Flutter web'in bu sunucuya istek atabilmesi için izin.
 # (Android/iOS uygulamaları CORS'tan etkilenmez.)

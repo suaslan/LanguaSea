@@ -115,6 +115,14 @@ Cevap (200): kaydedilen profil (`GET` ile aynı biçim).
 ```
 Test hiç çözülmediyse `levels` boş liste gelir.
 
+### `DELETE /profile/me/data?confirm=true` – "Verilerimi sil" (README 10.1, 10.2)
+Giriş yapan kullanıcının **bütün öğrenme verisini kalıcı olarak** siler: profil, seviye testi cevapları ve
+sonuçları, beceri seviyeleri, yazılar ve hataları, kelime listesi ve tekrar geçmişi, alıştırma cevapları, konu
+ustalıkları. Başarılıysa **204** (gövde yok). `confirm=true` yoksa **422** (yanlışlıkla çağrılmasın).
+- Ekranda önce onay penceresi gösterin ("Bu işlem geri alınamaz"). Giriş hesabı (e-posta) silinmez.
+- Başarılı olunca oturumu kapatın ve giriş ekranına dönün; tekrar giriş yapan kullanıcı onboarding'den başlar.
+- Uygulamadaki karşılığı: profil ekranı → "Verilerimi sil".
+
 > Not: Veritabanında CEFR kodları (A1–C2) tutulur. "Sığ Sular" gibi tema isimleri **sadece Flutter'da**
 > gösterilir (A1 → ..., C2 → ...).
 
@@ -171,6 +179,13 @@ Cevaplanmamış sorular yanlış sayılır. Cevap:
   "results": [ { "skill": "grammar", "estimated_level": "B1", "correct_count": 11, "total_count": 18 } ]
 }
 ```
+
+**Öncelikli gelişim alanları (README 4.5):** hem `finish` hem `result` cevabında `focus` alanı gelir:
+```json
+"focus": { "skills": ["reading"], "weak_topics": ["past simple", "verb be"] }
+```
+`skills`: en düşük seviyedeki beceriler (hepsi aynı seviyedeyse boş liste). `weak_topics`: öğrenen modelin zayıf
+grammar konuları (yeterli veri yoksa boş). İkisi de boşsa "Öncelikli gelişim alanların" kutusu gösterilmez.
 
 ### `GET /assessments/{session_id}/result` – sonucu tekrar getir
 Bitmemiş testte **409**. Cevapta `note` alanı var; sonuç ekranında gösterilmeli:
@@ -353,8 +368,12 @@ Kart akışı: `GET /vocabulary/review` → her kart için `POST /vocabulary/rev
 }
 ```
 - `due`: tekrar zamanı gelmiş kelimeler (önce bunlar gösterilsin). `new`: bugünkü yeni kelimeler (günde en fazla 5).
+- `new` kelimeleri kullanıcının öğrenme hedefine göre sıralanır (README 2.3, 5.5): hedefe uyan kelimeler
+  (`context`: `business`, `academic`, `daily`) önce, sonra `general`, en sona seçilmeyen hedefler gelir. Seviye
+  filtresi değişmez. Sadece "genel" hedefi seçen kullanıcıda sıra düzdür.
 - İkisi de boşsa: "Bugünkü tekrarların bitti 🎉".
 - Kart önü: `word` + `pronunciation`. Kart arkası: `meaning_tr`, `part_of_speech`, `example`.
+  Uygulamada kelime türü Türkçe etiketle gösterilir (ör. "sıfat (adjective)").
 
 ### `POST /vocabulary/reviews` – kart cevabı
 ```json

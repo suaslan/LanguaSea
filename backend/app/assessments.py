@@ -19,7 +19,8 @@ from pydantic import BaseModel, Field
 from app.auth import get_current_user_id
 from app.db import get_db
 from app.mastery import record_topic_result
-from app.scoring import calculate_level
+from app.scoring import calculate_level, priority_skills
+from app.writing import get_weak_topics
 
 router = APIRouter(prefix="/assessments", tags=["Seviye testi"])
 
@@ -162,6 +163,15 @@ def save_answers(
     return {"session_id": session_id, "saved": len(body.answers)}
 
 
+def get_focus(db, user_id, results):
+    # Öncelikli gelişim alanları (README 4.5): en düşük seviyedeki beceriler ve öğrenen modelin
+    # zayıf grammar konuları. Veri yetersizse listeler boş gelir (kesin hüküm verilmez).
+    return {
+        "skills": priority_skills(results),
+        "weak_topics": get_weak_topics(db, user_id),
+    }
+
+
 @router.post("/{session_id}/finish")
 def finish_assessment(session_id: int, user_id=Depends(get_current_user_id), db=Depends(get_db)):
     # Testi bitirir: her beceri için seviyeyi hesaplar ve kaydeder.
@@ -231,7 +241,12 @@ def finish_assessment(session_id: int, user_id=Depends(get_current_user_id), db=
         (session_id,),
     )
 
-    return {"session_id": session_id, "status": "completed", "results": results}
+    return {
+        "session_id": session_id,
+        "status": "completed",
+        "results": results,
+        "focus": get_focus(db, user_id, results),
+    }
 
 
 @router.get("/{session_id}/result")
@@ -252,4 +267,5 @@ def get_result(session_id: int, user_id=Depends(get_current_user_id), db=Depends
         "finished_at": session["finished_at"],
         "note": "Tahmini CEFR düzeyidir; resmî bir sınav sonucu veya sertifika değildir.",
         "results": results,
+        "focus": get_focus(db, user_id, results),
     }
