@@ -402,6 +402,8 @@ Kelime artık tekrar kartlarında çıkmaz; geçmiş tekrarlar silinmez. Listede
 
 ## 7. Grammar Coach (README 6.3)
 
+> Flutter veri katmanı hazır: `lib/features/grammar/` → `grammarCoachProvider(konu)`, `GrammarRepository.submitPractice`.
+
 ### `GET /grammar/coach` – zayıf konu için anlatım + alıştırma + görev
 Konu verilmezse öğrenen modelin en zayıf grammar konusu seçilir. Başka konu: `GET /grammar/coach?topic=past%20simple`.
 ```json
@@ -444,6 +446,8 @@ Doğru şık ve açıklama **cevap gönderildikten sonra** gelir. Seviye testi s
 
 ## 8. Günlük plan (README 5.6, 8.1)
 
+> Flutter veri katmanı hazır: `lib/features/plan/` → `dailyPlanProvider` (görev bitince `ref.invalidate(dailyPlanProvider)`).
+
 ### `GET /plan/today`
 ```json
 {
@@ -464,6 +468,8 @@ Doğru şık ve açıklama **cevap gönderildikten sonra** gelir. Seviye testi s
 ---
 
 ## 9. Haftalık hedef, seri ve rozetler (README 8.3)
+
+> Flutter veri katmanı hazır: `lib/features/progress/data/weekly_progress.dart` → `weeklyProgressProvider` (`weekDots`, `LearningBadge`).
 
 ### `GET /progress/weekly`
 ```json
