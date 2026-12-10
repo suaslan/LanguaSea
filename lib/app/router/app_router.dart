@@ -12,6 +12,8 @@ import '../../features/auth/presentation/register_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/grammar/presentation/grammar_coach_screen.dart';
+import '../../features/plan/presentation/daily_plan_screen.dart';
 import '../../features/profile/presentation/profile_edit_screen.dart';
 import '../../features/skills/domain/skill_level.dart';
 import '../../features/skills/presentation/skill_detail_screen.dart';
@@ -77,6 +79,7 @@ final GoRouter appRouter = GoRouter(
         currentPath == AppRoutes.home ||
         currentPath.startsWith('/profile') ||
         currentPath == AppRoutes.progress ||
+        currentPath == AppRoutes.dailyPlan ||
         currentPath == AppRoutes.onboarding ||
         currentPath == AppRoutes.assessment ||
         currentPath == AppRoutes.assessmentResult ||
@@ -84,8 +87,10 @@ final GoRouter appRouter = GoRouter(
         currentPath.startsWith('/skills/') ||
         currentPath.startsWith('/writing');
     final isVocabularyRoute = currentPath.startsWith('/vocabulary');
+    final isGrammarRoute = currentPath.startsWith('/grammar-coach');
 
-    if (!isLoggedIn && (isProtectedRoute || isVocabularyRoute)) {
+    if (!isLoggedIn &&
+        (isProtectedRoute || isVocabularyRoute || isGrammarRoute)) {
       return AppRoutes.login;
     }
 
@@ -154,6 +159,10 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => const HomeScreen(initialTab: 3),
     ),
     GoRoute(
+      path: AppRoutes.dailyPlan,
+      builder: (context, state) => const DailyPlanScreen(),
+    ),
+    GoRoute(
       path: AppRoutes.skillDetail,
       builder: (context, state) {
         final skill = Skill.values.byName(state.pathParameters['skill']!);
@@ -170,6 +179,11 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.writing,
       builder: (context, state) => const HomeScreen(initialTab: 1),
+    ),
+    GoRoute(
+      path: AppRoutes.grammarCoach,
+      builder: (context, state) =>
+          GrammarCoachScreen(initialTopic: state.uri.queryParameters['topic']),
     ),
     GoRoute(
       path: AppRoutes.writingTask,

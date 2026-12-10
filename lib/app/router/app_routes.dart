@@ -12,10 +12,12 @@ class AppRoutes {
   static const String profile = '/profile';
   static const String profileEdit = '/profile/edit';
   static const String progress = '/progress';
+  static const String dailyPlan = '/daily-plan';
   static const String skillDetail = '/skills/:skill';
   static const String skillExpedition = '/skills/:skill/expedition';
   static const String assessmentQuestions = '/assessment/questions/:sessionId';
   static const String writing = '/writing';
+  static const String grammarCoach = '/grammar-coach';
   static const String writingTask = '/writing/tasks/:taskId';
   static const String writingSubmission = '/writing/submissions/:submissionId';
   static const String writingGrammarRule =
