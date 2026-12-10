@@ -8,6 +8,7 @@ import '../../onboarding/data/profile_repository.dart';
 import '../../../app/router/app_routes.dart';
 import 'providers/progress_provider.dart';
 import 'progress_activity_sections.dart';
+import 'widgets/weekly_progress_dashboard.dart';
 
 class ProgressScreen extends ConsumerWidget {
   const ProgressScreen({super.key});
@@ -74,6 +75,8 @@ class ProgressScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const WeeklyProgressDashboard(),
+                const SizedBox(height: 30),
                 const Text(
                   'Gelişimim',
                   style: TextStyle(
