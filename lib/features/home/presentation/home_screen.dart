@@ -173,6 +173,32 @@ class _HomeDashboard extends ConsumerWidget {
             ],
           ),
 
+          // Günlük plan ve Grammar Coach'a giriş (README 5.7, 8.3).
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _ActionCard(
+                  icon: Icons.checklist_rounded,
+                  title: 'Günlük plan',
+                  description: 'Bugün ne çalışacağını gör.',
+                  buttonText: 'Plana git',
+                  onTap: () => context.push(AppRoutes.dailyPlan),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _ActionCard(
+                  icon: Icons.school_rounded,
+                  title: 'Grammar Coach',
+                  description: 'Zayıf konularını çalış.',
+                  buttonText: 'Coach\'a git',
+                  onTap: () => context.push(AppRoutes.grammarCoach),
+                ),
+              ),
+            ],
+          ),
+
           const SizedBox(height: 30),
 
           _sectionHeader('Çalışılması önerilen konular', 'Öneriler'),
