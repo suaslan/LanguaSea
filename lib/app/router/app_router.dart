@@ -47,7 +47,6 @@ Stream<dynamic> _authStateChanges() {
   try {
     return Supabase.instance.client.auth.onAuthStateChange;
   } on AssertionError {
-    // Keep widget tests and pre-initialization route construction safe.
     return const Stream<dynamic>.empty();
   }
 }

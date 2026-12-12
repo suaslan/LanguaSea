@@ -1,8 +1,3 @@
-# test_gamification.py – Seri ve rozet kurallarının (gamification.py) testleri
-#
-# Çalıştırma (backend klasöründe, sanal ortam etkinken):
-#   python -m pytest tests/test_gamification.py
-
 from datetime import date, timedelta
 
 from app.gamification import BADGES, current_streak, earned_badges, longest_streak
@@ -14,14 +9,11 @@ def days_ago(*numbers):
     return {TODAY - timedelta(days=n) for n in numbers}
 
 
-# ---- current_streak (Elif yazar) ----
-
 def test_bugun_dahil_art_arda_gunler():
     assert current_streak(days_ago(0, 1, 2), TODAY) == 3
 
 
 def test_bugun_henuz_calisilmadiysa_seri_kaybolmaz():
-    # README 8.3: cezalandırıcı değil; gün bitmeden seri sıfırlanmaz
     assert current_streak(days_ago(1, 2, 3), TODAY) == 3
 
 
@@ -34,14 +26,10 @@ def test_dun_de_bugun_de_calisilmadiysa_seri_sifir():
     assert current_streak(set(), TODAY) == 0
 
 
-# ---- longest_streak (Claude yazdı) ----
-
 def test_en_uzun_seri():
     assert longest_streak(days_ago(0, 1, 5, 6, 7, 8, 20)) == 4
     assert longest_streak(set()) == 0
 
-
-# ---- earned_badges (Elif yazar) ----
 
 def test_rozetler_esige_gore_kazanilir():
     badges = earned_badges({"assessments": 1, "writings": 3, "strengthened_words": 0,

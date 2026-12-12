@@ -1,8 +1,3 @@
-# test_progress.py – Gelişim paneli endpoint testleri (sahte veritabanıyla)
-#
-# Çalıştırma (backend klasöründe, sanal ortam etkinken):
-#   python -m pytest
-
 from decimal import Decimal
 
 import pytest
@@ -46,7 +41,6 @@ def get_progress():
 
 
 def test_yeni_kullanicida_ortalama_ve_oran_bos(get_progress):
-    # README 8.2: veri yoksa 0 gibi gösterilmez
     data = get_progress(make_db())
     assert data["writing"]["average_scores_30_days"] is None
     assert data["vocabulary"]["recall_rate_7_days"] is None
@@ -62,7 +56,6 @@ def test_yeterli_gozlem_yoksa_enough_data_false(get_progress):
     data = get_progress(make_db(topics=topics))
     flags = {row["topic"]: row["enough_data"] for row in data["topics"]}
     assert flags == {"past simple": False, "verb be": True}
-    # Zayıf konu yalnızca yeterli gözlemi olanlardan seçilir (README 5.5)
     assert data["weak_topics"] == ["verb be"]
 
 

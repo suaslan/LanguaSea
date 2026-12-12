@@ -155,8 +155,7 @@ class ProfileScreen extends ConsumerWidget {
                 _buildAccountAction(
                   icon: Icons.delete_forever_outlined,
                   title: 'Verilerimi sil',
-                  subtitle:
-                      'Profilini, yazılarını, kelime listeni ve sonuçlarını kalıcı olarak sil.',
+                  subtitle: 'Profilini, yazılarını, kelime listeni ve sonuçlarını kalıcı olarak sil.',
                   onTap: () => _confirmDeleteData(context, ref),
                 ),
                 const SizedBox(height: 14),
@@ -500,8 +499,6 @@ class ProfileScreen extends ConsumerWidget {
         ),
       );
 
-  // "Verilerimi sil" (README 10.1, 10.2): onay sonrası backend bütün öğrenme verisini siler,
-  // ardından oturum kapatılır. Giriş hesabı kalır; tekrar girince onboarding baştan başlar.
   Future<void> _confirmDeleteData(BuildContext context, WidgetRef ref) async {
     final shouldDelete = await showDialog<bool>(
       context: context,
@@ -544,9 +541,9 @@ class ProfileScreen extends ConsumerWidget {
       }
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Veriler silinemedi: $error')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Veriler silinemedi: $error')));
       }
     }
   }

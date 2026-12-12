@@ -1,11 +1,3 @@
-# test_daily_plan.py – Günlük plan endpoint testleri (sahte veritabanıyla)
-#
-# Süre paylaşımı kuralı ayrıca test_planning.py'de test edilir; burada kural yerine sabit bir
-# plan verilir ve endpoint'in verileri doğru toplayıp görev durumlarını doğru hesapladığına bakılır.
-#
-# Çalıştırma (backend klasöründe, sanal ortam etkinken):
-#   python -m pytest
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -60,7 +52,6 @@ def get_plan(monkeypatch):
 def test_kurala_dogru_girdiler_gider(get_plan):
     run, calls = get_plan
     run(make_db(reviewed=2, due=3, new_available=5, written=1))
-    # (günlük süre, bugünkü kelime = 2 çalışılan + 3 bekleyen + 5 yeni, zayıf konu yok, kalan yazma hakkı)
     assert calls[0] == (30, 10, None, daily_plan.DAILY_WRITING_LIMIT - 1)
 
 
@@ -83,7 +74,7 @@ def test_kelimeler_bitmeden_kelime_gorevi_tamamlanmaz(get_plan):
     run, _ = get_plan
     vocabulary = run(make_db(reviewed=2, due=1)).json()["tasks"][0]
     assert vocabulary["done"] is False
-    assert (vocabulary["done_count"], vocabulary["target"]) == (2, 8)   # 2 + 1 + 5 yeni
+    assert (vocabulary["done_count"], vocabulary["target"]) == (2, 8)
 
 
 def test_profil_yoksa_404(get_plan):

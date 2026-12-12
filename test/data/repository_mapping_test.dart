@@ -1,7 +1,3 @@
-// Repository'lerin backend cevaplarını ekran modellerine doğru çevirdiğini test eder.
-// Gerçek sunucuya bağlanmaz: ApiClient yerine, istenen adrese hazır cevap veren sahte kullanılır.
-// Cevap biçimleri docs/API_REHBERI.md ile aynıdır.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/core/network/api_client.dart';
 import 'package:frontend/features/onboarding/data/profile_repository.dart';
@@ -12,7 +8,6 @@ import 'package:frontend/features/writing/data/writing_repository.dart';
 class FakeApiClient extends ApiClient {
   FakeApiClient(this.responses);
 
-  // 'GET /adres' → cevap
   final Map<String, Object?> responses;
   final List<(String, Map<String, dynamic>?)> calls = [];
 
@@ -162,7 +157,7 @@ void main() {
         isDraft: true,
       );
       expect(draft.isDraft, isTrue);
-      expect(api.calls, isEmpty); // taslak backend'e gitmez
+      expect(api.calls, isEmpty);
 
       final result = await repository.evaluateSubmission(draft.id);
       expect(api.calls.single.$2, {
@@ -171,7 +166,7 @@ void main() {
       });
       final feedback = result.feedback!;
       expect(result.id, '12');
-      expect(feedback.grammarScore, 40); // 2 / 5 → 40 / 100
+      expect(feedback.grammarScore, 40);
       expect(feedback.taskCompletionScore, 80);
       expect(feedback.corrections.single.correctedText, 'companies let');
       expect(
@@ -292,14 +287,8 @@ void main() {
         expect(cards[0].partOfSpeech, 'adjective');
         expect(cards[0].typeLabel, 'sıfat (adjective)');
         expect(cards[0].pronunciationLine, '/rɪˈməʊt/  ·  sıfat (adjective)');
-        expect(
-          cards[1].pronunciationLine,
-          'kalıp (phrase)',
-        ); // telaffuz yoksa sadece tür
-        expect(
-          cards[2].pronunciationLine,
-          isNull,
-        ); // ikisi de yoksa satır gösterilmez
+        expect(cards[1].pronunciationLine, 'kalıp (phrase)');
+        expect(cards[2].pronunciationLine, isNull);
       },
     );
 

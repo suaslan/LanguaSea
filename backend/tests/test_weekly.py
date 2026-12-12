@@ -1,11 +1,3 @@
-# test_weekly.py – Haftalık hedef/seri/rozet endpoint testleri (sahte veritabanıyla)
-#
-# Seri ve rozet kuralları test_gamification.py'de test edilir; burada kuralların yerine
-# basit sahteler konur ve endpoint'in verileri doğru topladığına bakılır.
-#
-# Çalıştırma (backend klasöründe, sanal ortam etkinken):
-#   python -m pytest
-
 from datetime import date
 
 import pytest
@@ -17,14 +9,13 @@ from app.db import get_db
 from app.main import app
 from tests.fakes import FakeDb
 
-TODAY = date(2026, 12, 9)          # Çarşamba → hafta başı 7 Aralık Pazartesi
+TODAY = date(2026, 12, 9)
 
 
 def make_db(days):
     return FakeDb([
         ("as today", [{"today": TODAY}]),
         ("union select distinct", [{"day": day} for day in days]),
-        # Toplamlar sorgusu da "as practice_answers" içerdiği için önce o eşleşmeli
         ("as assessments", [{"assessments": 1, "writings": 4, "strengthened_words": 2,
                              "practice_answers": 9}]),
         ("as practice_answers", [{"writings": 2, "vocabulary_reviews": 10, "practice_answers": 6}]),
@@ -53,8 +44,8 @@ def test_bu_haftanin_gunleri_ve_hedef(get_weekly):
     days = [date(2026, 12, 3), date(2026, 12, 7), date(2026, 12, 8), date(2026, 12, 9)]
     data = run(make_db(days))
     assert data["week_start"] == "2026-12-07"
-    assert data["active_days_this_week"] == 3          # 3 Aralık geçen haftaya ait
-    assert data["goal_met"] is False                   # hedef 5 gün
+    assert data["active_days_this_week"] == 3
+    assert data["goal_met"] is False
     assert data["this_week"]["writings"] == 2
 
 

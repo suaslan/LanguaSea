@@ -1,7 +1,3 @@
-# Güvenlik testleri (README 10.1, 11.1 "Security Test", 11.2 "başka hesabın verilerine erişemez").
-# - Her özel endpoint kimliksiz istekte 401/403 verir (yeni eklenen endpoint'ler de otomatik denenir).
-# - Yayında (APP_ENV=production) API belge sayfaları kapanır.
-
 import re
 
 from fastapi.testclient import TestClient
@@ -9,11 +5,10 @@ from fastapi.testclient import TestClient
 from app.db import get_db
 from app.main import app, docs_settings
 
-PUBLIC_PATHS = {"/"}  # herkese açık tek adres: sunucu çalışıyor mu kontrolü
+PUBLIC_PATHS = {"/"}
 
 
 def fake_db():
-    # Kimlik kontrolü veritabanından önce çalışır; bu yüzden gerçek bağlantı gerekmez.
     yield None
 
 
@@ -36,7 +31,7 @@ def test_every_private_endpoint_rejects_requests_without_login():
                 if response.status_code not in (401, 403):
                     unprotected.append((method.upper(), path, response.status_code))
 
-        assert len(checked) >= 20  # endpoint'ler gerçekten bulundu mu (boş listeyle geçmesin)
+        assert len(checked) >= 20
         assert unprotected == []
     finally:
         app.dependency_overrides.clear()

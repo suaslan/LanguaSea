@@ -59,7 +59,6 @@ class WritingFeedback {
   final int? spellingPunctuationScore;
   final int? sentenceStructureScore;
   final int coherenceScore;
-  // Serbest yazıda görev olmadığı için puan yoktur (null).
   final int? taskCompletionScore;
   final List<WritingCorrection> corrections;
   final String improvedVersion;

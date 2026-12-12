@@ -1,6 +1,3 @@
-// Grammar Coach modelleri (docs/API_REHBERI.md, bölüm 7; README 6.3).
-// Backend: GET /grammar/coach ve POST /grammar/practice.
-
 List<String> _strings(Object? value) => (value as List<dynamic>? ?? const [])
     .map((item) => item.toString())
     .toList();
@@ -10,7 +7,6 @@ List<Map<String, dynamic>> _maps(Object? value) =>
         .map((item) => Map<String, dynamic>.from(item as Map))
         .toList();
 
-/// GET /grammar/coach cevabı.
 class GrammarCoach {
   const GrammarCoach({
     required this.topic,
@@ -24,27 +20,20 @@ class GrammarCoach {
     required this.suggestedTask,
   });
 
-  /// Seçilen konu. Veri azsa null olur; o durumda [topics] listesinden konu seçtirilir.
   final String? topic;
 
-  /// 'weak_topic' (sistem seçti), 'chosen' (kullanıcı seçti) ya da 'not_enough_data'.
   final String reason;
 
-  /// Gösterilecek bilgi metni (ör. konu anlatımı yoksa). Yoksa null.
   final String? message;
   final List<String> weakTopics;
   final List<String> topics;
 
-  /// Doğrulanmış konu anlatımı. Null ise [message] gösterilir (kural uydurulmaz).
   final GrammarExplanation? explanation;
 
-  /// Konu ustalığı. Null ya da enoughData false ise "Henüz yeterli veri yok".
   final TopicMastery? mastery;
 
-  /// Alıştırma soruları (en fazla 5). Doğru cevap gelmez; "Bilmiyorum" şıkkını ekran ekler.
   final List<PracticeQuestion> questions;
 
-  /// "Şimdi bu konuyu bir yazıda kullan" için önerilen yazma görevi.
   final SuggestedTask? suggestedTask;
 
   bool get hasEnoughData => reason != 'not_enough_data';
@@ -110,10 +99,8 @@ class TopicMastery {
     required this.enoughData,
   });
 
-  /// GET /grammar/coach cevabında konu ayrıca yazılmaz; o zaman null.
   final String? topic;
 
-  /// 0–1 arası ustalık. Ekranda yüzde: (mastery * 100).round()
   final double mastery;
   final int observations;
   final bool enoughData;
@@ -140,7 +127,6 @@ class PracticeQuestion {
   final String topic;
   final String prompt;
 
-  /// 4 şık. Seçilen şıkkın sırası (0–3) PracticeAnswer.selectedOption olarak gönderilir.
   final List<String> options;
 
   factory PracticeQuestion.fromJson(Map<String, dynamic> json) =>
@@ -162,7 +148,6 @@ class SuggestedTask {
     required this.maxWords,
   });
 
-  /// WritingRepository'deki görev kimliğiyle aynı; yazma görevi sayfasına bununla gidilir.
   final int id;
   final String level;
   final String title;
@@ -178,7 +163,6 @@ class SuggestedTask {
   );
 }
 
-/// POST /grammar/practice için tek cevap.
 class PracticeAnswer {
   const PracticeAnswer({
     required this.questionId,
@@ -188,10 +172,8 @@ class PracticeAnswer {
 
   final int questionId;
 
-  /// Seçilen şıkkın sırası (0–3). "Bilmiyorum" = null (yanlış sayılır).
   final int? selectedOption;
 
-  /// Soruyu cevaplama süresi (milisaniye). Bilinmiyorsa null.
   final int? responseTimeMs;
 
   Map<String, dynamic> toJson() => {
@@ -201,7 +183,6 @@ class PracticeAnswer {
   };
 }
 
-/// POST /grammar/practice cevabı.
 class PracticeResult {
   const PracticeResult({
     required this.correctCount,
@@ -214,7 +195,6 @@ class PracticeResult {
   final int totalCount;
   final List<PracticeQuestionResult> results;
 
-  /// Cevaplanan konuların güncel ustalığı.
   final List<TopicMastery> mastery;
 
   factory PracticeResult.fromJson(Map<String, dynamic> json) => PracticeResult(
@@ -238,7 +218,6 @@ class PracticeQuestionResult {
   final int questionId;
   final bool isCorrect;
 
-  /// Doğru şıkkın sırası; cevap gönderildikten SONRA gelir.
   final int correctOption;
   final String? explanation;
 

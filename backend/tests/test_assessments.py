@@ -1,8 +1,3 @@
-# test_assessments.py – Seviye testini başlatma kuralları (sahte veritabanıyla)
-#
-# Çalıştırma (backend klasöründe, sanal ortam etkinken):
-#   python -m pytest
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -26,7 +21,6 @@ def start():
 
 
 def test_profil_yoksa_test_baslatilamaz_409(start):
-    # README 4.1: önce onboarding, sonra seviye tespiti
     db = FakeDb([])
     assert start(db).status_code == 409
     assert db.ran("insert into assessment_sessions") == 0
@@ -52,7 +46,6 @@ def test_ilk_test_baslatilir(start):
 
 
 def test_sonuc_oncelikli_gelisim_alanlarini_icerir():
-    # README 4.5: sonuçta öncelikli gelişim alanları (en düşük beceri + zayıf konular)
     db = FakeDb([
         ("from assessment_sessions", [
             {"id": 1, "status": "completed", "started_at": None, "finished_at": None},
@@ -64,7 +57,7 @@ def test_sonuc_oncelikli_gelisim_alanlarini_icerir():
         ("from user_topic_mastery", [
             {"topic": "past simple", "mastery": 0.3, "observations": 6},
             {"topic": "verb be", "mastery": 0.9, "observations": 6},
-            {"topic": "inversion", "mastery": 0.1, "observations": 2},  # az gözlem: sayılmaz
+            {"topic": "inversion", "mastery": 0.1, "observations": 2},
         ]),
     ])
 

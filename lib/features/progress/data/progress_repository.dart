@@ -4,7 +4,6 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/api_provider.dart';
 import 'progress_report.dart';
 
-// Backend: GET /progress/me (docs/API_REHBERI.md, bölüm 5).
 // Backend puanları 1–5 arasıdır; ekranlar 0–100 gösterdiği için 20 ile çarpılır.
 class ProgressRepository {
   const ProgressRepository(this._apiClient);
@@ -18,7 +17,6 @@ class ProgressRepository {
     return ProgressReport.fromJson(toScreenJson(response));
   }
 
-  // Backend cevabını ekranların beklediği biçime çevirir.
   static Map<String, dynamic> toScreenJson(Map<String, dynamic> response) {
     final writing = Map<String, dynamic>.from(response['writing'] as Map);
     final averages = writing['average_scores_30_days'] is Map
@@ -54,7 +52,6 @@ class ProgressRepository {
             'title': item['task_title'] ?? 'Serbest yazı',
             'level': item['level'],
             'word_count': item['word_count'],
-            // Backend yazıyı gönderildiği anda değerlendirir.
             'status': 'evaluated',
             'updated_at': item['created_at'],
           },
@@ -67,19 +64,12 @@ class ProgressRepository {
     };
   }
 
-  // 1–5 puanı 0–100'e çevirir; puan yoksa null kalır ("Henüz yeterli veri yok").
   static double? toPercent(Object? score) =>
       score is num ? score.toDouble() * 20 : null;
 
-  // Backend her gün için (Türkiye saatiyle) yazı sayısı ve ortalama puanı verir;
-  // yazı olmayan günde ortalama null (grafikte boşluk).
   static List<Map<String, dynamic>> _chart(List<dynamic> days) => [
     for (final day in days.whereType<Map>())
-      {
-        'date': day['day'],
-        // Grafik bu alanların ortalamasını çizer; günlük genel ortalama tek alanda verilir.
-        'grammar_average': toPercent(day['average_score']),
-      },
+      {'date': day['day'], 'grammar_average': toPercent(day['average_score'])},
   ];
 }
 

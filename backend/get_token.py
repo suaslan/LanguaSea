@@ -1,13 +1,6 @@
-# get_token.py – Test kullanıcısı için oturum belirteci (token) alır
-#
-# Bu dosya ne işe yarar?
-# - SADECE GELİŞTİRME İÇİN: .env'deki test kullanıcısıyla Supabase Auth'a giriş yapar
+# SADECE GELİŞTİRME İÇİN: .env'deki test kullanıcısıyla Supabase Auth'a giriş yapar
 #   ve endpoint'leri /docs sayfasında denemek için bir token yazdırır.
-# - Gerçek uygulamada giriş işini Flutter yapar; bu dosyaya ihtiyaç kalmaz.
-# - Token yaklaşık 1 saat geçerlidir. Token'ı kimseyle paylaşma.
-#
-# Çalıştırma (backend klasöründe, sanal ortam etkinken):
-#   python get_token.py
+# Token yaklaşık 1 saat geçerlidir. Token'ı kimseyle paylaşma.
 
 import os
 

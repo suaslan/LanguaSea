@@ -1,10 +1,3 @@
-# fakes.py – Endpoint testleri için sahte veritabanı
-#
-# Gerçek veritabanına bağlanmadan endpoint'leri test etmeye yarar.
-# FakeDb'ye "sorguda şu metin geçerse şu satırları döndür" kuralları verilir.
-# Hangi sorguların çalıştığı da kaydedilir (ör. "kayıt yapıldı mı?" kontrolü için).
-
-
 class FakeResult:
     def __init__(self, rows):
         self.rows = rows
@@ -18,7 +11,6 @@ class FakeResult:
 
 class FakeDb:
     def __init__(self, rules):
-        # rules: [(sorguda geçen metin, döndürülecek satırlar), ...]; ilk eşleşen kullanılır
         self.rules = rules
         self.queries = []
 
@@ -30,5 +22,4 @@ class FakeDb:
         return FakeResult([])
 
     def ran(self, fragment):
-        # Bu metni içeren kaç sorgu çalıştı?
         return sum(1 for query, _ in self.queries if fragment in query)

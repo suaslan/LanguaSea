@@ -1,6 +1,3 @@
-// Günlük plan modeli (docs/API_REHBERI.md, bölüm 8; README 5.6, 8.1).
-// Backend: GET /plan/today. Plan her istekte yeniden hesaplanır.
-
 class DailyPlan {
   const DailyPlan({
     required this.dailyMinutes,
@@ -9,12 +6,10 @@ class DailyPlan {
     required this.tasks,
   });
 
-  /// Kullanıcının onboarding'de seçtiği günlük süre.
   final int dailyMinutes;
   final int plannedMinutes;
   final int completedCount;
 
-  /// Süre yetmeyen görev plana konmaz; liste 1–3 görev içerir.
   final List<PlanTask> tasks;
 
   bool get allDone => tasks.isNotEmpty && completedCount == tasks.length;
@@ -31,16 +26,7 @@ class DailyPlan {
   );
 }
 
-enum PlanTaskType {
-  /// Kelime kartları sayfası.
-  vocabulary,
-
-  /// Grammar Coach sayfası (topic varsa o konu).
-  grammar,
-
-  /// Yazma görevleri sayfası.
-  writing,
-}
+enum PlanTaskType { vocabulary, grammar, writing }
 
 class PlanTask {
   const PlanTask({
@@ -58,14 +44,11 @@ class PlanTask {
   final String title;
   final bool done;
 
-  /// İlerleme çubuğu: doneCount / target
   final int doneCount;
   final int target;
 
-  /// Sadece grammar görevinde: çalışılacak konu (veri azsa null).
   final String? topic;
 
-  /// 0–1 arası ilerleme (ilerleme çubuğu için).
   double get progress => target <= 0
       ? (done ? 1 : 0)
       : (doneCount / target).clamp(0, 1).toDouble();

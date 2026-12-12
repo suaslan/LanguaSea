@@ -1,6 +1,3 @@
-// Seviye testi sonucunda "öncelikli gelişim alanları" gösterilir (README 4.5).
-// Backend sonuç cevabındaki "focus" alanı: en düşük seviyedeki beceriler + zayıf konular.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/features/assessment/presentation/assessment_result_screen.dart';
 import 'package:material_ui/material_ui.dart';

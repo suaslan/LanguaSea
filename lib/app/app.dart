@@ -12,11 +12,9 @@ class LanguaSeaApp extends StatelessWidget {
       title: 'LanguaSea',
       debugShowCheckedModeBanner: false,
 
-      // Uygulamanın tasarım teması
       theme: AppTheme.deepSea,
       themeMode: ThemeMode.dark,
 
-      // Sayfa yönlendirme sistemi
       routerConfig: appRouter,
     );
   }

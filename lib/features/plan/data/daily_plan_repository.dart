@@ -4,7 +4,6 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/api_provider.dart';
 import 'daily_plan.dart';
 
-// Backend: GET /plan/today (docs/API_REHBERI.md, bölüm 8). Profil yoksa 404 (ApiException).
 class DailyPlanRepository {
   const DailyPlanRepository(this._apiClient);
 

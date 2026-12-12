@@ -48,7 +48,6 @@ class _DailyPlanContent extends ConsumerWidget {
       color: AppColors.accent,
       backgroundColor: AppColors.surface,
       onRefresh: () async {
-        // Refreshes the existing GET provider; task completion remains backend-owned.
         ref.invalidate(dailyPlanProvider);
         await ref.read(dailyPlanProvider.future);
       },

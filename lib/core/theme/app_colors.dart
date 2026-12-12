@@ -21,13 +21,12 @@ class AppColors {
   static const Color inputBorder = Color(0xFF42616B);
   static const Color track = Color(0xFF163B48);
 
-  // CEFR Depth Colors
   static const List<Color> cefrDepth = [
-    Color(0xFFDDEFF1), // A1
-    Color(0xFFBFE0E4), // A2
-    Color(0xFF8FC8D0), // B1
-    Color(0xFF4FA5B1), // B2
-    Color(0xFF1F7886), // C1
-    Color(0xFF0E2A33), // C2
+    Color(0xFFDDEFF1),
+    Color(0xFFBFE0E4),
+    Color(0xFF8FC8D0),
+    Color(0xFF4FA5B1),
+    Color(0xFF1F7886),
+    Color(0xFF0E2A33),
   ];
 }

@@ -1,16 +1,3 @@
-# daily_plan.py – Günlük öğrenme planı endpoint'i
-#
-# Bu dosya ne işe yarar?
-# - GET /plan/today: bugünün görevlerini (kelime tekrarı, Grammar Coach alıştırması, yazma)
-#   süreleriyle verir ve her görevin bugün tamamlanıp tamamlanmadığını söyler.
-# - Süre paylaşımı kuralı planning.py'dedir (build_daily_plan); burası verileri toplar.
-# - Plan ayrı bir tabloda tutulmaz: her istekte mevcut verilerden yeniden hesaplanır
-#   (README 5.7: yeni veri oluştukça plan güncellenir).
-#
-# README'ye uygunluk:
-# - 2.4 (MVP), 5.6, 8.1: günlük öğrenme planı; ana panelde "günlük hedef ve önerilen görevler".
-# - 5.1: girdiler = günlük süre, kelime tekrar geçmişi, konu ustalığı, görev tamamlama durumu.
-
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.auth import get_current_user_id
@@ -21,7 +8,7 @@ from app.writing import DAILY_WRITING_LIMIT, count_today_submissions, get_weak_t
 
 router = APIRouter(prefix="/plan", tags=["Günlük plan"])
 
-PRACTICE_GOAL = 3  # Grammar görevi bugün en az kaç alıştırma cevabıyla tamamlanmış sayılır
+PRACTICE_GOAL = 3
 
 TASK_TITLES = {
     "vocabulary": "Kelime tekrarı",
@@ -31,8 +18,6 @@ TASK_TITLES = {
 
 
 def count_words_for_today(db, user_id):
-    # Bugün çalışılacak kelime sayısı = bugün zaten çalışılanlar + tekrarı gelenler + kalan yeni kelimeler.
-    # Bugün çalışılanlar da sayılır; yoksa kelimeler bitince görev plandan kaybolurdu.
     reviewed_today = db.execute(
         "select count(distinct item_id) as total from vocabulary_reviews "
         f"where user_id = %s and reviewed_at >= {TODAY_START}",
@@ -66,7 +51,6 @@ def get_today_plan(user_id=Depends(get_current_user_id), db=Depends(get_db)):
         raise HTTPException(status_code=404, detail="Profil henüz oluşturulmadı")
     daily_minutes = profile["daily_minutes"] or 15
 
-    # 1) Planın girdileri
     reviewed_today, due_now, new_left = count_words_for_today(db, user_id)
     weak = get_weak_topics(db, user_id)
     written_today = count_today_submissions(db, user_id)
@@ -76,7 +60,6 @@ def get_today_plan(user_id=Depends(get_current_user_id), db=Depends(get_db)):
         (user_id,),
     ).fetchone()["total"]
 
-    # 2) Süre paylaşımı (kural: planning.build_daily_plan)
     plan = build_daily_plan(
         daily_minutes,
         reviewed_today + due_now + new_left,
@@ -84,9 +67,7 @@ def get_today_plan(user_id=Depends(get_current_user_id), db=Depends(get_db)):
         DAILY_WRITING_LIMIT - written_today,
     )
 
-    # 3) Her görevin bugünkü durumu (görev tamamlama, README 5.1 ve 8.2)
     progress = {
-        # Kelime: bugün en az bir kart çalışıldı ve bekleyen kelime kalmadı
         "vocabulary": (reviewed_today, reviewed_today + due_now + new_left,
                        reviewed_today > 0 and due_now + new_left == 0),
         "grammar": (practiced_today, PRACTICE_GOAL, practiced_today >= PRACTICE_GOAL),
