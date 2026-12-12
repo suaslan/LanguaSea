@@ -1,8 +1,3 @@
-# test_learning.py – Öğrenen model kurallarının testleri
-#
-# Çalıştırma (backend klasöründe, sanal ortam etkinken):
-#   python -m pytest
-
 from app.learning import update_mastery, weak_topics
 
 
@@ -15,7 +10,6 @@ def test_dogru_ustaligi_artirir():
 
 
 def test_tek_hata_ustaligi_cokertmez():
-    # README 5.7: tek bir yanlış planı bozmamalı
     assert update_mastery(0.9, 0) > 0.7
 
 
@@ -40,7 +34,6 @@ def test_en_zayif_konular_siralanir():
     ]
     assert weak_topics(rows, limit=2) == ["past simple", "comparatives"]
 
-# --- next_level: şu anki seviyenin pratikle güncellenmesi ---
 from app.learning import LEVEL_WINDOW, next_level
 
 
@@ -66,5 +59,4 @@ def test_c2_ustune_a1_altina_gecilmez():
 
 
 def test_sadece_son_yazilar_dikkate_alinir():
-    # En yeni 5 yazı yüksek; daha eski düşük yazılar kararı etkilemez
     assert next_level("A2", [4.4] * LEVEL_WINDOW + [1.0, 1.0]) == "B1"

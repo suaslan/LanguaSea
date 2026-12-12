@@ -1,24 +1,6 @@
--- seed_questions.sql – Seviye testi soru havuzu (ilk taslak)
---
--- Bu dosya ne işe yarar?
--- - 6 okuma metni ve 54 soru ekler: 3 beceri × 6 seviye (A1–C2) × 3 soru.
--- - Supabase SQL Editor'de BİR KEZ çalıştırılır. İki kez çalıştırılırsa sorular çoğalır.
---
--- README'ye uygunluk:
--- - 4.7: Sorular özgündür; ticari sınavlardan kopyalanmamıştır.
--- - 4.6: Her soruda seviye, konu, açıklama ve hedef kazanım vardır. Seviyeler English
---   Grammar Profile / English Vocabulary Profile'daki tipik seviyelere göre seçilmiştir.
--- - 4.6: Bu bir TASLAKTIR. Sorular ekip tarafından gözden geçirilmeli; sorunlu sorular
---   yeniden yazılmalı veya is_active = false yapılmalıdır.
---
--- correct_option: doğru şıkkın sırası (0 = a, 1 = b, 2 = c, 3 = d)
--- "Bilmiyorum" şıkkı burada yoktur; Flutter her soruya kendisi ekler.
-
+-- TASLAK: içerik ekip tarafından gözden geçirilmelidir (README 4.6).
 begin;
 
--- =========================================================================
--- OKUMA METİNLERİ (her seviyeden 1 metin)
--- =========================================================================
 insert into reading_passages (level, title, body) values
 ('A1', 'My Weekend',
  'Hi, I am Deniz. I live in a small house with my parents and my cat, Pamuk. On Saturdays, I get up at nine o''clock and have breakfast with my family. After breakfast, I go to the park with my friend Zeynep. We play tennis there. On Sundays, I stay at home and read books.'),
@@ -38,9 +20,6 @@ insert into reading_passages (level, title, body) values
 ('C2', 'The Reconstructive Nature of Memory',
  'Far from being a faithful recording of past events, human memory is reconstructive. Each time we recall an experience, we do not simply retrieve a stored file; rather, we rebuild it, often incorporating details from later experiences, suggestions from others or our own expectations. This malleability, while occasionally embarrassing, is not necessarily a flaw. Some researchers contend that a flexible memory allows us to update our understanding of the world and to imagine future scenarios by recombining fragments of the past. The implications for eyewitness testimony, however, are sobering.');
 
--- =========================================================================
--- GRAMMAR (18 soru)
--- =========================================================================
 insert into questions (skill, level, topic, prompt, options, correct_option, explanation, learning_outcome) values
 ('grammar', 'A1', 'verb be',
  'My brother ___ a teacher.',
@@ -150,9 +129,6 @@ insert into questions (skill, level, topic, prompt, options, correct_option, exp
  'Üçüncü tip koşulda "if" düşürülüp devrik yapı kurulabilir: Had it not been for = If it had not been for.',
  '"If" kullanmadan devrik koşul cümlesi kurar.');
 
--- =========================================================================
--- VOCABULARY (18 soru)
--- =========================================================================
 insert into questions (skill, level, topic, prompt, options, correct_option, explanation, learning_outcome) values
 ('vocabulary', 'A1', 'opposites',
  'What is the opposite of "hot"?',
@@ -262,9 +238,6 @@ insert into questions (skill, level, topic, prompt, options, correct_option, exp
  '"Tarnish someone''s reputation" birinin itibarını zedelemek demektir.',
  'Mecazi anlamda kullanılan ileri düzey fiilleri bilir.');
 
--- =========================================================================
--- READING (18 soru, her metne 3 soru)
--- =========================================================================
 insert into questions (skill, level, topic, prompt, options, correct_option, explanation, learning_outcome, passage_id) values
 ('reading', 'A1', 'detail',
  'Who does Deniz live with?',

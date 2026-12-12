@@ -1,15 +1,5 @@
--- seed_vocabulary.sql – Kelime havuzu (60 kelime, her seviyeye 10)
---
--- Bu dosya ne işe yarar?
--- - vocabulary_items tablosuna seviyelere uygun kelimeleri ekler.
--- - 005_vocabulary.sql'den SONRA, Supabase SQL Editor'de BİR KEZ çalıştırılır.
---   (Tekrar çalışırsa "unique" kuralı yüzünden hata verir; kelimeler çoğalmaz.)
---
--- TASLAK: Seviyeler English Vocabulary Profile'a yakın seçildi; ekipçe gözden
--- geçirilecek (README 4.6). Bağlamlar öğrenme amaçlarıyla eşleşir (README 2.3).
-
+-- TASLAK: içerik ekip tarafından gözden geçirilmelidir (README 4.6).
 insert into vocabulary_items (word, meaning_tr, part_of_speech, pronunciation, example, level, context) values
--- A1
 ('family', 'aile', 'noun', '/ˈfæm.əl.i/', 'I live with my family in Ankara.', 'A1', 'daily'),
 ('breakfast', 'kahvaltı', 'noun', '/ˈbrek.fəst/', 'I usually have breakfast at seven o''clock.', 'A1', 'daily'),
 ('cheap', 'ucuz', 'adjective', '/tʃiːp/', 'This shirt is very cheap.', 'A1', 'daily'),
@@ -20,7 +10,6 @@ insert into vocabulary_items (word, meaning_tr, part_of_speech, pronunciation, e
 ('learn', 'öğrenmek', 'verb', '/lɜːn/', 'I want to learn English.', 'A1', 'academic'),
 ('often', 'sık sık', 'adverb', '/ˈɒf.ən/', 'We often go to the cinema.', 'A1', 'general'),
 ('ticket', 'bilet', 'noun', '/ˈtɪk.ɪt/', 'I bought two tickets for the concert.', 'A1', 'daily'),
--- A2
 ('borrow', 'ödünç almak', 'verb', '/ˈbɒr.əʊ/', 'Can I borrow your pen, please?', 'A2', 'daily'),
 ('journey', 'yolculuk', 'noun', '/ˈdʒɜː.ni/', 'The journey to Izmir took six hours.', 'A2', 'daily'),
 ('colleague', 'iş arkadaşı', 'noun', '/ˈkɒl.iːɡ/', 'My colleague helped me with the report.', 'A2', 'business'),
@@ -31,7 +20,6 @@ insert into vocabulary_items (word, meaning_tr, part_of_speech, pronunciation, e
 ('healthy', 'sağlıklı', 'adjective', '/ˈhel.θi/', 'Fruit and vegetables are healthy.', 'A2', 'daily'),
 ('exam', 'sınav', 'noun', '/ɪɡˈzæm/', 'She passed her English exam.', 'A2', 'academic'),
 ('almost', 'neredeyse', 'adverb', '/ˈɔːl.məʊst/', 'It is almost midnight.', 'A2', 'general'),
--- B1
 ('afford', '(parası) yetmek, karşılayabilmek', 'verb', '/əˈfɔːd/', 'We can''t afford a new car this year.', 'B1', 'daily'),
 ('deadline', 'son teslim tarihi', 'noun', '/ˈded.laɪn/', 'The deadline for the project is Friday.', 'B1', 'business'),
 ('opportunity', 'fırsat', 'noun', '/ˌɒp.əˈtʃuː.nə.ti/', 'This job is a great opportunity for me.', 'B1', 'business'),
@@ -42,7 +30,6 @@ insert into vocabulary_items (word, meaning_tr, part_of_speech, pronunciation, e
 ('reduce', 'azaltmak', 'verb', '/rɪˈdjuːs/', 'We should reduce the amount of plastic we use.', 'B1', 'general'),
 ('although', '-e rağmen, -dığı halde', 'conjunction', '/ɔːlˈðəʊ/', 'Although it was raining, we went for a walk.', 'B1', 'general'),
 ('get used to', '-e alışmak', 'phrase', '/ɡet juːst tuː/', 'I am getting used to living in a big city.', 'B1', 'daily'),
--- B2
 ('remote', 'uzaktan, uzak', 'adjective', '/rɪˈməʊt/', 'Many companies now offer remote work.', 'B2', 'business'),
 ('negotiate', 'pazarlık etmek, müzakere etmek', 'verb', '/nəˈɡəʊ.ʃi.eɪt/', 'We need to negotiate a better price.', 'B2', 'business'),
 ('significant', 'önemli, kayda değer', 'adjective', '/sɪɡˈnɪf.ɪ.kənt/', 'There has been a significant increase in prices.', 'B2', 'academic'),
@@ -53,7 +40,6 @@ insert into vocabulary_items (word, meaning_tr, part_of_speech, pronunciation, e
 ('approach', 'yaklaşım', 'noun', '/əˈprəʊtʃ/', 'We need a new approach to this problem.', 'B2', 'academic'),
 ('whereas', 'oysa, -iken', 'conjunction', '/weəˈræz/', 'I prefer tea, whereas my brother prefers coffee.', 'B2', 'academic'),
 ('look forward to', 'dört gözle beklemek', 'phrase', '/lʊk ˈfɔː.wəd tuː/', 'I look forward to hearing from you.', 'B2', 'business'),
--- C1
 ('comprehensive', 'kapsamlı', 'adjective', '/ˌkɒm.prɪˈhen.sɪv/', 'The report gives a comprehensive analysis of the market.', 'C1', 'academic'),
 ('undermine', 'zayıflatmak, baltalamak', 'verb', '/ˌʌn.dəˈmaɪn/', 'Constant criticism can undermine your confidence.', 'C1', 'general'),
 ('feasible', 'uygulanabilir, yapılabilir', 'adjective', '/ˈfiː.zə.bəl/', 'Is it feasible to finish the project by May?', 'C1', 'business'),
@@ -64,7 +50,6 @@ insert into vocabulary_items (word, meaning_tr, part_of_speech, pronunciation, e
 ('meticulous', 'titiz, çok dikkatli', 'adjective', '/məˈtɪk.jə.ləs/', 'She is meticulous about checking her work.', 'C1', 'general'),
 ('arguably', 'tartışmaya açık olsa da, belki de', 'adverb', '/ˈɑːɡ.ju.ə.bli/', 'He is arguably the best player in the team.', 'C1', 'academic'),
 ('come to terms with', '(bir durumu) kabullenmek', 'phrase', '/kʌm tə tɜːmz wɪð/', 'It took him years to come to terms with the loss.', 'C1', 'general'),
--- C2
 ('ubiquitous', 'her yerde bulunan', 'adjective', '/juːˈbɪk.wɪ.təs/', 'Smartphones have become ubiquitous in modern life.', 'C2', 'academic'),
 ('exacerbate', 'kötüleştirmek, şiddetlendirmek', 'verb', '/ɪɡˈzæs.ə.beɪt/', 'The new policy only exacerbated the problem.', 'C2', 'academic'),
 ('scrutiny', 'yakından inceleme', 'noun', '/ˈskruː.tɪ.ni/', 'The company''s finances are under close scrutiny.', 'C2', 'business'),

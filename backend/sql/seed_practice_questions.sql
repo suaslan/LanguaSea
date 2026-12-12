@@ -1,21 +1,7 @@
--- seed_practice_questions.sql – Grammar Coach alıştırma soruları (ilk taslak)
---
--- Bu dosya ne işe yarar?
--- - 18 grammar konusunun her biri için 3 alıştırma sorusu ekler (54 soru, purpose = 'practice').
--- - Konular Writing Assistant'ın konu listesiyle (writing_ai.GRAMMAR_TOPICS) ve
---   grammar_explanations tablosuyla aynıdır; böylece yazıdaki hata → anlatım → alıştırma bağlanır.
--- - ÖNCE 007_grammar_practice.sql çalıştırılmalıdır. Bu dosya BİR KEZ çalıştırılır.
---
--- README'ye uygunluk:
--- - 6.3: kontrollü alıştırma. 4.7: sorular özgündür. 4.6: her soruda seviye, konu, açıklama ve
---   kazanım vardır; bu bir TASLAKTIR, ekip tarafından gözden geçirilmelidir.
---
--- correct_option: doğru şıkkın sırası (0 = a, 1 = b, 2 = c, 3 = d)
-
+-- TASLAK: içerik ekip tarafından gözden geçirilmelidir (README 4.6).
 begin;
 
 insert into questions (skill, level, topic, purpose, prompt, options, correct_option, explanation, learning_outcome) values
--- ---- A1: verb be ----
 ('grammar', 'A1', 'verb be', 'practice',
  'I ___ hungry.',
  array['is', 'am', 'are', 'be'], 1,
@@ -32,7 +18,6 @@ insert into questions (skill, level, topic, purpose, prompt, options, correct_op
  'Soru cümlesinde "be" öznenin önüne gelir; tekil özne (your sister) ile "Is" kullanılır.',
  '"be" fiiliyle soru cümlesi kurar.'),
 
--- ---- A1: present simple ----
 ('grammar', 'A1', 'present simple', 'practice',
  'My father ___ coffee every morning.',
  array['drink', 'drinking', 'drinks', 'is drink'], 2,
@@ -49,7 +34,6 @@ insert into questions (skill, level, topic, purpose, prompt, options, correct_op
  'Geniş zamanda he/she/it ile olumsuz yardımcı fiil "doesn''t" olur; ana fiil yalın kalır.',
  'Geniş zamanda olumsuz cümle kurar.'),
 
--- ---- A1: there is / there are ----
 ('grammar', 'A1', 'there is / there are', 'practice',
  'There ___ a book on the table.',
  array['are', 'is', 'am', 'be'], 1,
@@ -66,7 +50,6 @@ insert into questions (skill, level, topic, purpose, prompt, options, correct_op
  'Sayılamayan isimle (milk) tekil yapı kullanılır; soru için "Is there" olur.',
  '"There is / there are" ile soru cümlesi kurar.'),
 
--- ---- A2: past simple ----
 ('grammar', 'A2', 'past simple', 'practice',
  'I ___ my grandmother yesterday.',
  array['visit', 'visited', 'visiting', 'have visit'], 1,
@@ -83,7 +66,6 @@ insert into questions (skill, level, topic, purpose, prompt, options, correct_op
  'Geçmiş zamanda olumsuz cümle "didn''t + fiilin yalın hâli" ile kurulur.',
  'Geçmiş zamanda olumsuz cümle kurar.'),
 
--- ---- A2: be going to ----
 ('grammar', 'A2', 'be going to', 'practice',
  'I ___ visit my uncle next weekend.',
  array['go to', 'am going to', 'going to', 'will going to'], 1,
@@ -100,7 +82,6 @@ insert into questions (skill, level, topic, purpose, prompt, options, correct_op
  'Çoğul özneyle (they) "are going to" kullanılır.',
  '"be going to" yapısını şahıslara göre doğru kurar.'),
 
--- ---- A2: comparatives ----
 ('grammar', 'A2', 'comparatives', 'practice',
  'My brother is ___ than me.',
  array['tall', 'taller', 'tallest', 'more tall'], 1,
@@ -117,7 +98,6 @@ insert into questions (skill, level, topic, purpose, prompt, options, correct_op
  '"Bad" düzensiz bir sıfattır: bad → worse → worst.',
  'Düzensiz sıfatların karşılaştırma hâlini kullanır.'),
 
--- ---- B1: past continuous ----
 ('grammar', 'B1', 'past continuous', 'practice',
  'At 8 p.m. yesterday, I ___ dinner.',
  array['had', 'was having', 'have had', 'am having'], 1,
@@ -134,7 +114,6 @@ insert into questions (skill, level, topic, purpose, prompt, options, correct_op
  'Çoğul özneyle (they) "were + -ing" kullanılır; yağmur başladığında oyun devam ediyordu.',
  'Past continuous yapısını şahıslara göre doğru kurar.'),
 
--- ---- B1: present perfect ----
 ('grammar', 'B1', 'present perfect', 'practice',
  'I ___ this film three times.',
  array['saw', 'have seen', 'see', 'am seeing'], 1,
@@ -151,7 +130,6 @@ insert into questions (skill, level, topic, purpose, prompt, options, correct_op
  '"Ever" ile deneyim sorusu present perfect ile sorulur; "you" ile yardımcı fiil "Have".',
  'Present perfect ile soru cümlesi kurar.'),
 
--- ---- B1: first conditional ----
 ('grammar', 'B1', 'first conditional', 'practice',
  'If it rains tomorrow, we ___ at home.',
  array['stayed', 'would stay', 'stay', 'will stay'], 3,
@@ -168,7 +146,6 @@ insert into questions (skill, level, topic, purpose, prompt, options, correct_op
  '"Unless" = "if ... not": Onu davet etmezsen gelmeyecek.',
  'Koşul cümlelerinde "unless" kullanır.'),
 
--- ---- B2: passive with modals ----
 ('grammar', 'B2', 'passive with modals', 'practice',
  'This form must ___ before Friday.',
  array['complete', 'be completed', 'completed', 'being completed'], 1,
@@ -185,7 +162,6 @@ insert into questions (skill, level, topic, purpose, prompt, options, correct_op
  'Edilgen yapıda "should" sonrası "be + V3" gelir: should be booked.',
  'Kip fiilleriyle edilgen yapı kurar.'),
 
--- ---- B2: reported speech ----
 ('grammar', 'B2', 'reported speech', 'practice',
  '"I am tired," she said. → She said that she ___ tired.',
  array['is', 'has been', 'was', 'will be'], 2,
@@ -202,7 +178,6 @@ insert into questions (skill, level, topic, purpose, prompt, options, correct_op
  'Dolaylı soruda soru düzeni kalkar (yardımcı fiil kullanılmaz) ve zaman geri kayar: lived.',
  'Dolaylı anlatımda soru cümlesini dönüştürür.'),
 
--- ---- B2: third conditional ----
 ('grammar', 'B2', 'third conditional', 'practice',
  'If I had known about the party, I ___.',
  array['would come', 'will come', 'would have come', 'came'], 2,
@@ -219,7 +194,6 @@ insert into questions (skill, level, topic, purpose, prompt, options, correct_op
  'Geçmişteki gerçek dışı koşul olumsuzda "hadn''t been" ile kurulur.',
  'Üçüncü tip koşulda olumsuz yapı kurar.'),
 
--- ---- C1: mixed conditional ----
 ('grammar', 'C1', 'mixed conditional', 'practice',
  'If I had taken that job, I ___ in Paris now.',
  array['would live', 'would have lived', 'will live', 'lived'], 0,
@@ -236,7 +210,6 @@ insert into questions (skill, level, topic, purpose, prompt, options, correct_op
  'Geçmişteki koşul past perfect (had studied), bugünkü sonuç "would + fiil" ile anlatılır.',
  'Karma koşulda zamanları doğru eşleştirir.'),
 
--- ---- C1: would rather ----
 ('grammar', 'C1', 'would rather', 'practice',
  'I''d rather ___ at home tonight.',
  array['to stay', 'staying', 'stayed', 'stay'], 3,
@@ -253,7 +226,6 @@ insert into questions (skill, level, topic, purpose, prompt, options, correct_op
  '"Would rather X than Y" yapısında iki taraf da fiilin yalın hâlidir.',
  '"Would rather ... than" ile iki seçeneği karşılaştırır.'),
 
--- ---- C1: inversion ----
 ('grammar', 'C1', 'inversion', 'practice',
  'Never ___ such a beautiful view.',
  array['I have seen', 'have I seen', 'I saw', 'seen I have'], 1,
@@ -270,7 +242,6 @@ insert into questions (skill, level, topic, purpose, prompt, options, correct_op
  '"Rarely" cümle başına gelince yardımcı fiil özneden önce gelir: do we see.',
  'Sıklık zarflarıyla devrik cümle kurar.'),
 
--- ---- C2: inverted conditional ----
 ('grammar', 'C2', 'inverted conditional', 'practice',
  '___ I known the truth, I would have acted differently.',
  array['If', 'Did', 'Had', 'Were'], 2,
@@ -287,7 +258,6 @@ insert into questions (skill, level, topic, purpose, prompt, options, correct_op
  'İkinci tip koşulda devrik yapı "Were" ile kurulur: Were I = If I were.',
  'Devrik ikinci tip koşul cümlesi kurar.'),
 
--- ---- C2: inversion with little ----
 ('grammar', 'C2', 'inversion with little', 'practice',
  'Little ___ that she was planning a surprise.',
  array['he knew', 'did he know', 'he did know', 'knew he'], 1,
@@ -304,7 +274,6 @@ insert into questions (skill, level, topic, purpose, prompt, options, correct_op
  'Geçmişte beklenmeyen bir durum: Little did we expect ...',
  '"Little" ile şaşkınlık bildiren devrik cümle kurar.'),
 
--- ---- C2: subjunctive ----
 ('grammar', 'C2', 'subjunctive', 'practice',
  'The doctor recommended that he ___ more water.',
  array['drinks', 'drank', 'drink', 'will drink'], 2,

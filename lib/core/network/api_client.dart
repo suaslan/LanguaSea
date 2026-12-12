@@ -10,9 +10,6 @@ class ApiClient {
 
   final http.Client _client;
 
-  // Derleme komutuyla verilen adres (--dart-define=API_BASE_URL=...) .env'dekinden önceliklidir.
-  // Böylece .env'yi değiştirmeden telefon (bilgisayarın Wi-Fi adresi) ve emülatör (10.0.2.2)
-  // için farklı adreslerle derleme yapılabilir.
   static const _definedBaseUrl = String.fromEnvironment('API_BASE_URL');
 
   String get _baseUrl {

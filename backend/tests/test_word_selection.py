@@ -1,8 +1,3 @@
-# test_word_selection.py – Yeni kelimelerin hedefe göre sıralanması (README 2.3, 5.5)
-#
-# Çalıştırma (backend klasöründe, sanal ortam etkinken):
-#   python -m pytest
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -68,8 +63,8 @@ def test_yeni_kelime_sorgusu_kullanicinin_hedefini_kullanir(review):
     assert response.status_code == 200
     query, params = new_words_query(db)
     assert "array_position" in query
-    assert params[2] == ["business", "general"]   # sıralama tercihi sorguya verildi
-    assert params[0] == "B1"                        # seviye filtresi aynı kaldı
+    assert params[2] == ["business", "general"]
+    assert params[0] == "B1"
 
 
 def test_profil_okunamazsa_siralama_tercihi_bos_kalir(review):

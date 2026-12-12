@@ -1,8 +1,3 @@
-# test_vocabulary.py – Kelime tekrarı endpoint testleri (sahte veritabanıyla)
-#
-# Çalıştırma (backend klasöründe, sanal ortam etkinken):
-#   python -m pytest
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -41,13 +36,13 @@ def client_with(request):
 def test_ilk_kez_kolay_3_gun_sonra(client_with):
     db = FakeDb([
         ("from vocabulary_items where id", [{"id": 31}]),
-        ("select step from user_vocabulary", []),            # ilk kez görülüyor
+        ("select step from user_vocabulary", []),
         ("insert into user_vocabulary", saved_state("learning", 1)),
     ])
     response = client_with(db).post("/vocabulary/reviews", json={"item_id": 31, "result": "easy"})
     assert response.status_code == 200
     assert response.json()["days_until_review"] == 3
-    assert db.ran("insert into vocabulary_reviews") == 1    # her tekrar kaydedilir
+    assert db.ran("insert into vocabulary_reviews") == 1
 
 
 def test_hatirlamadim_1_gun_sonra(client_with):
@@ -58,7 +53,6 @@ def test_hatirlamadim_1_gun_sonra(client_with):
     ])
     response = client_with(db).post("/vocabulary/reviews", json={"item_id": 31, "result": "forgot"})
     assert response.json()["days_until_review"] == 1
-    # srs kuralıyla hesaplanan adım ve durum veritabanına gönderildi
     insert_params = [p for q, p in db.queries if "insert into user_vocabulary" in q][0]
     assert insert_params[2] == "review_needed" and insert_params[3] == 0
 
@@ -77,13 +71,13 @@ def test_olmayan_kelime_404(client_with):
 def test_gunluk_yeni_kelime_hakki_dolunca_yeni_gelmez(client_with):
     db = FakeDb([
         ("uv.next_review_at <= now()", []),
-        ("count(*) as total from user_vocabulary", [{"total": 5}]),   # bugün 5 yeni kelime verildi
+        ("count(*) as total from user_vocabulary", [{"total": 5}]),
         ("skill = 'vocabulary'", [{"current_level": "B2"}]),
         ("from vocabulary_items i where i.level", [WORD]),
     ])
     client_with(db).get("/vocabulary/review")
     new_query_params = [p for q, p in db.queries if "from vocabulary_items i where i.level" in q][0]
-    assert new_query_params[-1] == 0     # yeni kelime limiti 0
+    assert new_query_params[-1] == 0
 
 
 def test_kartlar_zamani_gelenler_ve_yeniler(client_with):
@@ -113,7 +107,7 @@ def test_kisisel_liste_durum_sayilari(client_with):
 def test_listeden_cikarilir(client_with):
     db = FakeDb([("delete from user_vocabulary", [{"item_id": 31}])])
     assert client_with(db).delete("/vocabulary/31").status_code == 204
-    assert db.ran("vocabulary_reviews") == 0      # geçmiş tekrarlar silinmez
+    assert db.ran("vocabulary_reviews") == 0
 
 
 def test_listede_olmayan_kelime_cikarilamaz_404(client_with):

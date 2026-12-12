@@ -1,20 +1,3 @@
-# writing.py – Writing Assistant endpoint'leri
-#
-# Bu dosya ne işe yarar?
-# - GET  /writing/tasks:       kullanıcının seviyesine uygun yazma görevlerini verir.
-# - GET  /writing/tasks/{id}:  tek bir görevin ayrıntısı.
-# - POST /writing/submissions: yazıyı yapay zekâya değerlendirtir, sonucu kaydeder ve
-#                              öğrenen modeli (konu ustalığı) günceller.
-# - GET  /writing/submissions: önceki yazılar; /writing/submissions/{id}: bir yazının geri bildirimi.
-#
-# README'ye uygunluk:
-# - 6.2: 6 ölçütlü rubrik; geri bildirim = orijinal ifade, düzeltme, açıklama, alternatif
-# - 3.6: WritingSubmissions tablosu; 5.1 / 5.5: hatalar konu ustalığını besler
-# - 3.1 / 10.1: yapay zekâya sadece backend bağlanır; kimlik her istekte token'dan gelir
-# - 11.2: yapay zekâ cevap veremezse kontrollü hata (503)
-# - Günlük limit: kullanıcı başına DAILY_WRITING_LIMIT metin (aşılınca 429),
-#   Türkiye saatiyle 00:00'da yenilenir.
-
 import logging
 import os
 from typing import Literal
@@ -33,27 +16,20 @@ logger = logging.getLogger(__name__)
 
 Level = Literal["A1", "A2", "B1", "B2", "C1", "C2"]
 
-# Ayarlanabilir sınırlar (koda gömülmez; .env'den okunur)
 DAILY_WRITING_LIMIT = int(os.getenv("DAILY_WRITING_LIMIT", "20"))
-MAX_WORDS = 400  # veritabanındaki word_count sınırıyla aynı
+MAX_WORDS = 400
 
-
-# ---- Gelen verinin biçimi (README 3.4: biçim kontrolü) ----
 
 class SubmissionRequest(BaseModel):
-    task_id: int | None = None                     # None = serbest yazı
+    task_id: int | None = None
     body: str = Field(min_length=1, max_length=4000)
 
 
-# ---- Yardımcı fonksiyonlar ----
-
 def count_words(text):
-    # Boşluklara göre kelime sayar: "I went  home." → 3
     return len(text.split())
 
 
 def get_profile(db, user_id):
-    # Profil yoksa 404: Flutter bunu görünce onboarding ekranını açar (profiles.py ile aynı kural).
     profile = db.execute(
         "select learning_goals, self_assessed_level, allow_ai_writing_evaluation "
         "from user_profiles where user_id = %s",
@@ -65,8 +41,6 @@ def get_profile(db, user_id):
 
 
 def get_writing_level(db, user_id, profile):
-    # Yazma seviyesi henüz ölçülmediği için sırayla bakılır:
-    # writing seviyesi → grammar seviyesi (seviye testinden) → öz değerlendirme → A1
     rows = db.execute(
         "select skill, current_level from user_skill_levels "
         "where user_id = %s and skill in ('writing', 'grammar')",
@@ -78,7 +52,6 @@ def get_writing_level(db, user_id, profile):
 
 
 def count_today_submissions(db, user_id):
-    # Bugün (Türkiye saatiyle 00:00'dan beri) gönderilen yazı sayısı
     row = db.execute(
         "select count(*) as total from writing_submissions "
         "where user_id = %s and created_at >= "
@@ -89,7 +62,6 @@ def count_today_submissions(db, user_id):
 
 
 def get_weak_topics(db, user_id):
-    # Öğrenen modelden zayıf grammar konuları (learning.weak_topics, README 5.5)
     rows = db.execute(
         "select topic, mastery, observations from user_topic_mastery "
         "where user_id = %s and skill = 'grammar'",
@@ -99,24 +71,16 @@ def get_weak_topics(db, user_id):
 
 
 def update_topic_mastery(db, user_id, errors):
-    # Yazıdaki hatalara göre konu ustalığını günceller (README 5.5, 5.7).
-    # Yazıda hata bulunmayan konular "doğru" sayılmaz; sadece hata kanıtı işlenir.
-    # Aynı konuda birden çok hata olsa da bir yazı = o konu için bir kanıt
     topics = set()
     for error in errors:
         if error["topic"]:
             topics.add(error["topic"])
 
     for topic in topics:
-        # Hata = 0 sonucu; okuma ve kaydetme ortak fonksiyonda (mastery.py)
         record_topic_result(db, user_id, "grammar", topic, 0)
 
 
 def attach_grammar_notes(db, errors):
-    # RAG (etikete dayalı getirme): yapay zekâ hatayı sabit listeden bir konuyla etiketler,
-    # kural açıklaması ise ekibin doğruladığı grammar_explanations tablosundan getirilir.
-    # Böylece kullanıcı yapay zekânın kısa açıklamasının yanında doğrulanmış kuralı görür;
-    # yapay zekâ kendi hafızasından kural uydurmak zorunda kalmaz (README 6.3, 6.7).
     topics = list({error["topic"] for error in errors if error["topic"]})
     notes = {}
     if topics:
@@ -127,13 +91,10 @@ def attach_grammar_notes(db, errors):
         ).fetchall()
         notes = {row["topic"]: row for row in rows}
 
-    # Konusu olmayan ya da anlatımı bulunmayan hatada grammar_note = None
     return [{**error, "grammar_note": notes.get(error["topic"])} for error in errors]
 
 
 def update_writing_level(db, user_id, level):
-    # Şu anki writing seviyesini son yazılara göre günceller (learning.next_level).
-    # Sadece bu seviyede yazılan yazılar sayılır: seviye değişince sayım sıfırlanır.
     rows = db.execute(
         "select round((grammar_score + vocabulary_score + mechanics_score "
         "+ sentence_structure_score + coherence_score)::numeric / 5, 2) as average "
@@ -155,15 +116,12 @@ def update_writing_level(db, user_id, level):
     return {"from": level, "to": new_level}
 
 
-# ---- Endpoint'ler ----
-
 @router.get("/tasks")
 def list_tasks(
     level: Level | None = None,
     user_id=Depends(get_current_user_id),
     db=Depends(get_db),
 ):
-    # Seviye verilmezse kullanıcının kendi seviyesindeki görevler döner.
     if level is None:
         level = get_writing_level(db, user_id, get_profile(db, user_id))
 
@@ -177,7 +135,6 @@ def list_tasks(
 
 @router.get("/tasks/{task_id}")
 def get_task(task_id: int, _user_id=Depends(get_current_user_id), db=Depends(get_db)):
-    # Tek bir görevin ayrıntısı (Flutter'da görev sayfası doğrudan açıldığında)
     task = db.execute(
         "select id, level, title, instructions, min_words, max_words "
         "from writing_tasks where id = %s and is_active",
@@ -190,8 +147,6 @@ def get_task(task_id: int, _user_id=Depends(get_current_user_id), db=Depends(get
 
 @router.get("/submissions")
 def list_submissions(user_id=Depends(get_current_user_id), db=Depends(get_db)):
-    # Kullanıcının önceki yazıları, yeniden eskiye (README 8.1: geçmiş yazılar).
-    # Sadece kendi yazıları döner (README 10.1).
     submissions = db.execute(
         "select s.id, s.task_id, t.title as task_title, s.level_at_submission as level, "
         "s.word_count, s.created_at, "
@@ -207,8 +162,6 @@ def list_submissions(user_id=Depends(get_current_user_id), db=Depends(get_db)):
 
 @router.get("/submissions/{submission_id}")
 def get_submission(submission_id: int, user_id=Depends(get_current_user_id), db=Depends(get_db)):
-    # Tek bir yazının metni, puanları ve hataları (geri bildirimi daha sonra yeniden görmek için).
-    # Başkasının yazısı istenirse de 404 döner: yazının var olduğu bile belli edilmez (README 10.1).
     row = db.execute(
         "select s.id, s.task_id, t.title as task_title, s.body, s.word_count, "
         "s.level_at_submission as level, s.created_at, s.overall_comment, "
@@ -254,7 +207,6 @@ def create_submission(
     user_id=Depends(get_current_user_id),
     db=Depends(get_db),
 ):
-    # 1) Günlük limit: yapay zekâ çağrılmadan ÖNCE kontrol edilir (gereksiz harcama olmasın)
     used_today = count_today_submissions(db, user_id)
     if used_today >= DAILY_WRITING_LIMIT:
         raise HTTPException(
@@ -262,7 +214,6 @@ def create_submission(
             detail=f"Günlük {DAILY_WRITING_LIMIT} yazı hakkın doldu. Türkiye saatiyle 00:00'da yenilenir.",
         )
 
-    # 2) Görev (varsa) gerçekten var ve etkin mi?
     task = None
     if body.task_id is not None:
         task = db.execute(
@@ -272,7 +223,6 @@ def create_submission(
         if task is None:
             raise HTTPException(status_code=404, detail="Yazma görevi bulunamadı")
 
-    # 3) Kelime sınırı: görevin alt ve üst sınırı; serbest yazıda 1–MAX_WORDS
     text = body.body.strip()
     word_count = count_words(text)
     min_words = task["min_words"] if task else 1
@@ -283,7 +233,6 @@ def create_submission(
             detail=f"Yazı {min_words} ile {max_words} kelime arasında olmalı (şu an {word_count}).",
         )
 
-    # 4) Kalıcı AI izni (README 10.3): izin yoksa (NULL veya false) yazı yapay zekâya gönderilmez
     profile = get_profile(db, user_id)
     if profile["allow_ai_writing_evaluation"] is not True:
         raise HTTPException(
@@ -291,11 +240,9 @@ def create_submission(
             detail="Yazının yapay zekâyla değerlendirilmesine izin vermedin. Profil > Gizlilik bölümünden açabilirsin.",
         )
 
-    # 5) Kişiselleştirme bilgileri: seviye, hedefler, zayıf konular (README 5.1)
     level = get_writing_level(db, user_id, profile)
     weak = get_weak_topics(db, user_id)
 
-    # 6) Yapay zekâ değerlendirmesi
     try:
         result = evaluate_writing(
             text, level, profile["learning_goals"], weak,
@@ -311,7 +258,6 @@ def create_submission(
     feedback = result["feedback"]
     scores = feedback["scores"]
 
-    # 7) Yazıyı ve puanları kaydet (README 3.6)
     submission = db.execute(
         "insert into writing_submissions "
         "(user_id, task_id, body, word_count, level_at_submission, "
@@ -325,7 +271,6 @@ def create_submission(
          feedback["summary"], result["model"], result["input_tokens"], result["output_tokens"]),
     ).fetchone()
 
-    # 8) Her hatayı ayrı satır olarak kaydet (README 5.1: hata örüntüleri)
     for error in feedback["errors"]:
         db.execute(
             "insert into writing_errors "
@@ -335,16 +280,12 @@ def create_submission(
              error["correction"], error["explanation"], error["alternative"]),
         )
 
-    # 9) Öğrenen modeli güncelle (README 5.5)
     update_topic_mastery(db, user_id, feedback["errors"])
 
-    # 10) Şu anki writing seviyesini pratikle güncelle (tasarım ilkesi: test sadece başlangıçtır)
     level_change = update_writing_level(db, user_id, level)
 
-    # 11) RAG: her hatanın yanına konusunun doğrulanmış anlatımını ekle (README 6.3, 6.7)
     errors = attach_grammar_notes(db, feedback["errors"])
 
-    # 12) Flutter'a geri bildirimi gönder
     return {
         "submission_id": submission["id"],
         "created_at": submission["created_at"],
@@ -354,6 +295,5 @@ def create_submission(
         "errors": errors,
         "summary": feedback["summary"],
         "remaining_today": DAILY_WRITING_LIMIT - used_today - 1,
-        # Seviye değiştiyse {"from": "B1", "to": "B2"}; değişmediyse None
         "level_change": level_change,
     }

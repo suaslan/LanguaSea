@@ -1,15 +1,4 @@
--- seed_writing_tasks.sql – Writing Assistant görev havuzu (12 görev, her seviyeye 2)
---
--- Bu dosya ne işe yarar?
--- - writing_tasks tablosuna seviyelere uygun yazma görevlerini ekler.
--- - Supabase SQL Editor'de BİR KEZ çalıştırılır (iki kez çalışırsa görevler çoğalır).
---
--- Notlar:
--- - Başlıklar Türkçe (uygulamada görünür), yönergeler İngilizce (yazı İngilizce yazılır).
--- - Görevler README 2.3'teki öğrenme amaçlarına (günlük, iş, akademik) ve soru havuzundaki
---   grammar konularına göre seçildi.
--- - Taslaktır; ekipçe gözden geçirilmelidir (README 4.6).
-
+-- TASLAK: içerik ekip tarafından gözden geçirilmelidir (README 4.6).
 begin;
 
 insert into writing_tasks (level, title, instructions, min_words, max_words) values

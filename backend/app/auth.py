@@ -1,15 +1,3 @@
-# auth.py – Kimlik doğrulama (Supabase Auth)
-#
-# Bu dosya ne işe yarar?
-# - Flutter'ın her istekte gönderdiği oturum belirtecini (JWT token) doğrular.
-# - Token geçerliyse içindeki kullanıcı kimliğini (UUID) endpoint'lere verir.
-# - Token yoksa, süresi dolmuşsa ya da sahteyse 401 (Yetkisiz) hatası döner.
-#
-# README'ye uygunluk:
-# - 3.4: "Backend kullanıcının kimliğini ve yetkisini doğrular."
-# - 10.1: "Özel API uçlarında kimlik doğrulama uygulanmalıdır."
-#
-# Nasıl çalışır?
 # Supabase token'ı GİZLİ bir anahtarla imzalar (ES256). Backend imzayı Supabase'in
 # HERKESE AÇIK anahtarıyla kontrol eder. Bu yüzden backend'de gizli anahtar tutulmaz.
 
@@ -24,22 +12,17 @@ load_dotenv()
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
 
-# Supabase'in açık anahtarlarının bulunduğu adres
 JWKS_URL = f"{SUPABASE_URL}/auth/v1/.well-known/jwks.json"
 
-# Token'ı kimin verdiği ve kimin için verildiği (ikisi de kontrol edilir)
 ISSUER = f"{SUPABASE_URL}/auth/v1"
 AUDIENCE = "authenticated"
 
-# "Authorization: Bearer <token>" başlığını okuyan yardımcı.
-# auto_error=False: token yoksa hatayı biz, Türkçe mesajla verelim.
 bearer_scheme = HTTPBearer(auto_error=False)
 
 _jwks_client = None
 
 
 def get_jwks_client():
-    # Açık anahtarları Supabase'den bir kez alıp önbellekte tutar.
     global _jwks_client
     if _jwks_client is None:
         _jwks_client = jwt.PyJWKClient(JWKS_URL, cache_keys=True)
@@ -47,8 +30,6 @@ def get_jwks_client():
 
 
 def verify_token(token):
-    # Token'ın imzasını, süresini, kimin verdiğini ve kimin için olduğunu kontrol eder.
-    # Hepsi doğruysa token'ın içindeki bilgileri (claims) döndürür.
     signing_key = get_jwks_client().get_signing_key_from_jwt(token)
     return jwt.decode(
         token,
@@ -73,7 +54,6 @@ def unauthorized(message):
 def get_current_user_id(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ):
-    # Endpoint'lerin kullandığı bağımlılık: isteği yapan kullanıcının kimliğini döndürür.
     if credentials is None:
         raise unauthorized("Giriş yapılmamış: token gönderilmedi")
 
@@ -86,8 +66,6 @@ def get_current_user_id(
     except jwt.PyJWTError:
         raise unauthorized("Geçersiz token")
 
-    # "sub" (subject): token'ın sahibi olan kullanıcının UUID'si.
-    # İmzası doğru ama "sub" alanı olmayan bir token kullanıcıyı tanımlamaz → 401
     user_id = claims.get("sub")
     if not user_id:
         raise unauthorized("Geçersiz token: kullanıcı kimliği yok")

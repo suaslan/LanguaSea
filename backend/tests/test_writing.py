@@ -1,10 +1,3 @@
-# test_writing.py – Writing Assistant endpoint testleri
-#
-# Veritabanı ve yapay zekâ yerine sahteleri kullanılır: kredi harcanmaz, bağlantı gerekmez.
-#
-# Çalıştırma (backend klasöründe, sanal ortam etkinken):
-#   python -m pytest
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -68,7 +61,6 @@ def test_gecerli_yazi_degerlendirilir_ve_kaydedilir(setup):
 
 
 def test_hataya_dogrulanmis_anlatim_eklenir(setup):
-    # README 6.3: RAG
     _, client = setup
     error = client.post("/writing/submissions", json={"body": "Yesterday I go home."}).json()["errors"][0]
     assert error["grammar_note"]["title"] == "Geçmiş zaman"
@@ -106,7 +98,6 @@ def test_gorevin_kelime_siniri_uygulanir(setup):
 
 
 def test_gorevin_en_az_kelime_siniri_uygulanir(setup):
-    # Görevin min_words değeri backend'de de kontrol edilir (README 3.4); yapay zekâ çağrılmaz
     state, client = setup
     state["db"] = make_db(task={"id": 7, "instructions": "Write...", "min_words": 30, "max_words": 100})
     response = client.post("/writing/submissions", json={"task_id": 7, "body": "word " * 10})
@@ -126,7 +117,6 @@ def test_profil_yoksa_404(setup):
 
 
 def test_yapay_zeka_hatasinda_503_ve_kayit_yapilmaz(setup, monkeypatch):
-    # README 11.2: kontrollü hata
     state, client = setup
 
     def broken(*args, **kwargs):
@@ -153,7 +143,6 @@ def test_gorevler_kullanicinin_seviyesinden_gelir(setup):
 
 @pytest.mark.parametrize("consent", [None, False])
 def test_ai_izni_yoksa_403_ve_yapay_zeka_cagrilmaz(setup, monkeypatch, consent):
-    # README 10.3: izin verilmediyse (NULL) ya da geri alındıysa (false) yazı gönderilmez
     state, client = setup
     state["db"] = make_db(consent=consent)
     monkeypatch.setattr(writing, "evaluate_writing", lambda *a, **k: pytest.fail("yapay zekâ çağrıldı"))
@@ -170,7 +159,6 @@ def test_onceki_yazilar_listelenir(setup):
     ])])
     data = client.get("/writing/submissions").json()
     assert data["submissions"][0]["id"] == 3
-    # Sadece giriş yapan kullanıcının yazıları istenir (README 10.1)
     assert state["db"].queries[0][1] == ("test-kullanici",)
 
 
@@ -193,7 +181,7 @@ def test_yazi_ayrintisi_puan_ve_hatalarla_doner(setup):
 
 def test_baskasinin_yazisi_404(setup):
     state, client = setup
-    state["db"] = FakeDb([])     # sorgu user_id ile süzüldüğü için satır gelmez
+    state["db"] = FakeDb([])
     assert client.get("/writing/submissions/3").status_code == 404
 
 

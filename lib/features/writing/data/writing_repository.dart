@@ -5,13 +5,6 @@ import '../../../core/network/api_provider.dart';
 import 'writing_submission.dart';
 import 'writing_task.dart';
 
-// Backend adresleri (docs/API_REHBERI.md, bölüm 4):
-//   GET  /writing/tasks?level=        → görevler
-//   GET  /writing/tasks/{id}          → tek görev
-//   POST /writing/submissions         → yazıyı değerlendirir ve kaydeder (task_id null = serbest yazı)
-//   GET  /writing/submissions         → önceki yazılar
-//   GET  /writing/submissions/{id}    → bir yazının geri bildirimi
-//
 // Taslaklar backend'e gönderilmez, uygulama açıkken telefonun hafızasında tutulur
 // (backend yazıyı gönderildiği anda değerlendirir). Uygulama kapanınca taslaklar silinir.
 // Backend puanları 1–5 arasıdır; ekranlar 0–100 gösterdiği için 20 ile çarpılır.
@@ -20,15 +13,12 @@ class WritingRepository {
 
   final ApiClient _apiClient;
 
-  // Hafızadaki taslaklar: id → taslak
   final Map<String, _LocalDraft> _drafts = {};
   int _nextDraftNumber = 1;
 
   static const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-  static const _freeWritingMaxWords = 400; // backend'deki MAX_WORDS ile aynı
+  static const _freeWritingMaxWords = 400;
 
-  // Serbest yazı görevleri veritabanında yok; her seviye için eksi bir numara kullanılır
-  // (A1 → -1 … C2 → -6). Backend'e task_id: null olarak gider.
   static bool isFreeWritingId(int taskId) => taskId < 0;
 
   Future<List<WritingTask>> getTasks({String? level}) async {
@@ -113,7 +103,6 @@ class WritingRepository {
         'body': draft.content,
       },
     );
-    // Değerlendirildi: artık taslak değil, backend'de kayıtlı.
     _drafts.remove(submissionId);
     return _evaluated({
       ...Map<String, dynamic>.from(response as Map),
@@ -121,8 +110,6 @@ class WritingRepository {
       'body': draft.content.trim(),
     });
   }
-
-  // ---- Backend cevabını ekranların kullandığı modellere çevirme ----
 
   static WritingTask _task(Map<String, dynamic> item) => WritingTask.fromJson({
     'id': item['id'],
@@ -144,7 +131,6 @@ class WritingRepository {
     isFreeWrite: true,
   );
 
-  // Liste ve sonuç ekranlarında başlık ve seviye göstermek için kısa görev bilgisi
   static WritingTask _summaryTask(Map<String, dynamic> item) => WritingTask(
     id: (item['task_id'] as num?)?.toInt() ?? 0,
     title: item['task_title'] as String? ?? 'Serbest yazı',
@@ -181,7 +167,6 @@ class WritingRepository {
         spellingPunctuationScore: _percent(scores['mechanics']),
         sentenceStructureScore: _percent(scores['sentence_structure']),
         coherenceScore: _percent(scores['coherence']) ?? 0,
-        // Serbest yazıda görev puanı yoktur (null) ve ekranda gösterilmez.
         taskCompletionScore: _percent(scores['task_completion']),
         corrections: [
           for (final error in errors)
@@ -195,13 +180,11 @@ class WritingRepository {
               ruleExplanation:
                   (error['grammar_note'] as Map?)?['rule'] as String? ?? '',
               grammarTopic: error['topic'] as String?,
-              // RAG: ekibin doğruladığı kural anlatımı ("İlgili kuralı gör" ekranı)
               grammarExplanation: error['grammar_note'] is Map
                   ? Map<String, dynamic>.from(error['grammar_note'] as Map)
                   : null,
             ),
         ],
-        // Backend örnek metin, güçlü yan ve gelişim alanı üretmez; ekran boşsa gizler.
         improvedVersion: '',
         strengths: const [],
         improvementAreas: const [],

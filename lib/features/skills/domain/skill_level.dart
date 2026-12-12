@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-/// The six independently assessed dimensions in the LanguaSea learning profile.
 enum Skill {
   grammar('Grammar', 'Dil bilgisi', Icons.account_tree_outlined),
   vocabulary('Vocabulary', 'Kelime bilgisi', Icons.auto_stories_outlined),
@@ -16,8 +15,6 @@ enum Skill {
   final IconData icon;
 }
 
-/// Exact CEFR colors agreed for LanguaSea. These colors are used as accents
-/// on a skill screen, not as a replacement for the app's neutral foundation.
 enum CefrLevel {
   a1('A1', Color(0xFFDDEFF1), Color(0xFF0E2A33)),
   a2('A2', Color(0xFFBFE0E4), Color(0xFF0E2A33)),
@@ -33,8 +30,6 @@ enum CefrLevel {
   final Color onColor;
 }
 
-/// A user's six levels are stored independently; changing one skill never
-/// changes the accent selected by another skill screen.
 class SkillLevelProfile {
   const SkillLevelProfile({
     required this.grammar,

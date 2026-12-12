@@ -1,8 +1,3 @@
-# test_grammar_coach.py – Grammar Coach endpoint testleri (sahte veritabanıyla)
-#
-# Çalıştırma (backend klasöründe, sanal ortam etkinken):
-#   python -m pytest
-
 from decimal import Decimal
 
 import pytest
@@ -36,7 +31,6 @@ def client_with():
 
 
 def weak_rows(topic="past simple"):
-    # Yeterli gözlemi olan düşük ustalık → zayıf konu (learning.weak_topics)
     return [{"topic": topic, "mastery": Decimal("0.2"), "observations": MIN_OBSERVATIONS}]
 
 
@@ -54,7 +48,7 @@ def test_zayif_konu_icin_anlatim_alistirma_ve_gorev(client_with):
     assert data["topic"] == "past simple" and data["reason"] == "weak_topic"
     assert data["explanation"]["title"] == "Geçmiş zaman"
     assert data["questions"][0]["id"] == 201
-    assert "correct_option" not in data["questions"][0]      # doğru cevap gönderilmez
+    assert "correct_option" not in data["questions"][0]
     assert data["suggested_task"]["id"] == 4
 
 
@@ -66,7 +60,6 @@ def test_veri_yoksa_konu_dayatilmaz(client_with):
 
 
 def test_anlatim_yoksa_kural_uydurulmaz(client_with):
-    # README 6.3 adım 6: kaynak yoksa belirsizlik belirtilir
     db = FakeDb([PROFILE])
     data = client_with(db).get("/grammar/coach?topic=subjunctive").json()
     assert data["topic"] == "subjunctive" and data["reason"] == "chosen"
@@ -86,19 +79,18 @@ def test_alistirma_degerlendirilir_kaydedilir_ve_ustalik_guncellenir(client_with
     ])
     response = client_with(db).post("/grammar/practice", json={"answers": [
         {"question_id": 201, "selected_option": 1, "response_time_ms": 3000},
-        {"question_id": 202, "selected_option": None},          # "Bilmiyorum" → yanlış
+        {"question_id": 202, "selected_option": None},
     ]})
     data = response.json()
     assert response.status_code == 200
     assert (data["correct_count"], data["total_count"]) == (1, 2)
-    assert data["results"][1]["correct_option"] == 0       # cevaptan SONRA doğru şık gösterilir
+    assert data["results"][1]["correct_option"] == 0
     assert db.ran("insert into practice_responses") == 2
     assert db.ran("insert into user_topic_mastery") == 2
     assert data["mastery"][0]["enough_data"] is True
 
 
 def test_test_sorusu_alistirma_olarak_gonderilemez_422(client_with):
-    # Sorgu purpose = 'practice' ile süzüldüğü için seviye testi sorusu bulunamaz
     db = FakeDb([])
     response = client_with(db).post("/grammar/practice", json={"answers": [{"question_id": 1, "selected_option": 0}]})
     assert response.status_code == 422

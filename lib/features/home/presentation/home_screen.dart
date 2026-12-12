@@ -173,7 +173,6 @@ class _HomeDashboard extends ConsumerWidget {
             ],
           ),
 
-          // Günlük plan ve Grammar Coach'a giriş (README 5.7, 8.3).
           const SizedBox(height: 12),
           Row(
             children: [

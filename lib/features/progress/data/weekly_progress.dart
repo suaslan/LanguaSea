@@ -1,7 +1,3 @@
-// Haftalık hedef, seri ve rozet modeli (docs/API_REHBERI.md, bölüm 9; README 8.3).
-// Backend: GET /progress/weekly. Hafta Pazartesi başlar (Türkiye saati).
-// Cezalandırıcı olmayan tasarım: seri gün bitmeden kaybolmaz, kazanılan rozet geri alınmaz.
-
 DateTime _date(Object? value) => DateTime.parse(value as String);
 
 class WeeklyProgress {
@@ -22,10 +18,8 @@ class WeeklyProgress {
 
   final DateTime today;
 
-  /// Bu haftanın Pazartesi'si.
   final DateTime weekStart;
 
-  /// "Bu hafta 3 / 5 gün": activeDaysThisWeek / weeklyGoalDays
   final int weeklyGoalDays;
   final int activeDaysThisWeek;
   final List<DateTime> activeDatesThisWeek;
@@ -39,7 +33,6 @@ class WeeklyProgress {
   final int longestStreak;
   final List<LearningBadge> badges;
 
-  /// 7 günlük nokta dizisi (Pazartesi → Pazar): o gün çalışıldı mı?
   List<bool> get weekDots => [
     for (var i = 0; i < 7; i++)
       activeDatesThisWeek.any(
@@ -89,12 +82,10 @@ class LearningBadge {
     required this.threshold,
   });
 
-  /// first_dive, first_writing, writer_10, word_hunter, grammar_explorer, streak_7
   final String id;
   final String title;
   final String description;
 
-  /// Kazanılmamış rozet gri gösterilir + "progress / threshold" (ör. "3 / 10").
   final bool earned;
   final int progress;
   final int threshold;

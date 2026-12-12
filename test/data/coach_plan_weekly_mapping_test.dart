@@ -1,7 +1,3 @@
-// Grammar Coach, günlük plan ve haftalık özet repository'lerinin backend cevaplarını
-// modellere doğru çevirdiğini test eder. Gerçek sunucuya bağlanmaz.
-// Cevap biçimleri docs/API_REHBERI.md bölüm 7–9 ile aynıdır.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/core/network/api_client.dart';
 import 'package:frontend/features/grammar/data/grammar_coach.dart';
@@ -13,7 +9,6 @@ import 'package:frontend/features/progress/data/weekly_progress_repository.dart'
 class FakeApiClient extends ApiClient {
   FakeApiClient(this.responses);
 
-  // 'GET /adres' → cevap
   final Map<String, Object?> responses;
   final List<(String, Map<String, dynamic>?)> calls = [];
 
@@ -253,7 +248,6 @@ void main() {
 
       expect(weekly.weekStart, DateTime(2026, 12, 7));
       expect(weekly.activeDaysThisWeek, 2);
-      // Pazartesi ve Çarşamba çalışıldı.
       expect(weekly.weekDots, [true, false, true, false, false, false, false]);
       expect(weekly.writingsThisWeek, 2);
       expect(weekly.currentStreak, 1);

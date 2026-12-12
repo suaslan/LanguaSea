@@ -4,7 +4,6 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/api_provider.dart';
 import 'weekly_progress.dart';
 
-// Backend: GET /progress/weekly (docs/API_REHBERI.md, bölüm 9).
 class WeeklyProgressRepository {
   const WeeklyProgressRepository(this._apiClient);
 

@@ -4,14 +4,6 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/api_provider.dart';
 import 'vocabulary_word.dart';
 
-// Backend adresleri (docs/API_REHBERI.md, bölüm 6):
-//   GET    /vocabulary/items?level=   → kelime havuzu
-//   GET    /vocabulary/me             → kişisel liste ve durum sayıları
-//   GET    /vocabulary/review         → bugünkü kartlar (zamanı gelenler + yeni kelimeler)
-//   POST   /vocabulary/reviews        → kart cevabı (easy / hard / forgot)
-//   POST   /vocabulary/{id}/add       → listeye ekle
-//   DELETE /vocabulary/{id}           → listeden çıkar
-//   GET    /vocabulary/history        → son tekrarlar
 class VocabularyRepository {
   const VocabularyRepository(this._apiClient);
 
@@ -80,7 +72,6 @@ class VocabularyRepository {
   }
 
   Future<void> review(int wordId, String rating) async {
-    // rating: 'easy' (Kolay), 'hard' (Zorlandım), 'forgot' (Hatırlamadım)
     await _apiClient.post(
       '/vocabulary/reviews',
       body: {'item_id': wordId, 'result': rating},
@@ -94,7 +85,6 @@ class VocabularyRepository {
         .toList();
   }
 
-  // Backend kelimesini ekranların kullandığı VocabularyWord modeline çevirir.
   static List<VocabularyWord> _words(
     Object? items, {
     String statusKey = 'status',

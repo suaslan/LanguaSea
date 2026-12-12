@@ -1,10 +1,3 @@
-# test_writing_ai.py – Writing Assistant talimat ve doğrulama kurallarının testleri
-#
-# Yapay zekâ çağrılmaz: sahte (elle yazılmış) cevaplar kullanılır, kredi harcanmaz.
-#
-# Çalıştırma (backend klasöründe, sanal ortam etkinken):
-#   python -m pytest
-
 import pytest
 
 from app.writing_ai import (
@@ -20,7 +13,6 @@ TEXT = "Yesterday I go to the market and buyed apples."
 
 
 def make_error(original, criterion="grammar", topic="past simple"):
-    # Testlerde kullanılan sahte bir yapay zekâ hatası
     return {
         "criterion": criterion,
         "topic": topic,
@@ -32,11 +24,8 @@ def make_error(original, criterion="grammar", topic="past simple"):
 
 
 def make_scores():
-    # 6 ölçütün hepsine geçerli puan veren sahte cevap
     return {key: 3 for key in RUBRIC_CRITERIA}
 
-
-# --- build_prompt ---
 
 def test_talimat_kullanici_bilgilerini_icerir():
     prompt = build_prompt("B1", ["daily", "business"], ["past simple"], "Write an email.")
@@ -64,8 +53,6 @@ def test_serbest_yazida_gorev_puani_istenmez():
     assert "free writing" in prompt
 
 
-# --- clean_errors (README 6.7: uydurmaya karşı) ---
-
 def test_metinde_gecen_hata_kabul_edilir():
     result = clean_errors([make_error("I go")], TEXT)
     assert len(result) == 1
@@ -73,7 +60,6 @@ def test_metinde_gecen_hata_kabul_edilir():
 
 
 def test_uydurma_hata_atilir():
-    # Kullanıcı "I was swimming" yazmadı
     assert clean_errors([make_error("I was swimming")], TEXT) == []
 
 
@@ -95,8 +81,6 @@ def test_en_fazla_max_errors_hata_kalir():
     errors = [make_error("I go") for _ in range(MAX_ERRORS + 5)]
     assert len(clean_errors(errors, TEXT)) == MAX_ERRORS
 
-
-# --- validate_feedback ve puanlar ---
 
 def test_gecerli_cevap_temizlenerek_doner():
     feedback = {

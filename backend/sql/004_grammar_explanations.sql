@@ -1,27 +1,14 @@
--- 004_grammar_explanations.sql – RAG için doğrulanmış dil bilgisi anlatım havuzu
---
--- Bu dosya ne işe yarar?
--- - grammar_explanations tablosunu oluşturur ve soru havuzundaki 18 grammar konusu için
---   kısa Türkçe anlatımları ekler.
--- - Writing Assistant bir hatayı konu etiketiyle işaretlediğinde açıklama buradan alınır;
---   yapay zekâ kendi hafızasından kural uydurmaz (README 6.3, 6.7).
--- - Supabase SQL Editor'de BİR KEZ çalıştırılır.
---
--- Notlar:
--- - topic değerleri questions.topic ile birebir aynıdır (tek konu dili).
--- - İçerik ekip tarafından yazılmış taslaktır; ekipçe gözden geçirilmelidir (README 4.6, 6.3
---   "editoryal olarak doğrulanmış"). Telifli kaynaklardan metin kopyalanmamıştır.
-
+-- TASLAK: içerik ekip tarafından gözden geçirilmelidir (README 4.6).
 begin;
 
 create table grammar_explanations (
   id bigint generated always as identity primary key,
   topic text not null unique,
   level text not null check (level in ('A1', 'A2', 'B1', 'B2', 'C1', 'C2')),
-  title text not null,               -- Türkçe başlık
-  rule text not null,                -- kural (Türkçe)
-  examples text[] not null,          -- İngilizce örnek cümleler
-  common_mistake text not null,      -- sık yapılan hata ve doğrusu
+  title text not null,
+  rule text not null,
+  examples text[] not null,
+  common_mistake text not null,
   source text not null default 'LanguaSea ekibi (taslak, gözden geçirilecek)',
   created_at timestamptz not null default now()
 );

@@ -1,20 +1,3 @@
-# vocabulary.py – Kelime tekrarı endpoint'leri
-#
-# Bu dosya ne işe yarar?
-# - GET  /vocabulary/review:        bugünkü tekrar kartları (zamanı gelenler + yeni kelimeler)
-# - POST /vocabulary/reviews:       kart cevabını kaydeder, sonraki tekrar tarihini hesaplar
-# - GET  /vocabulary/items:         kelime havuzunu listeler (kişisel listeye eklemek için)
-# - POST /vocabulary/{item_id}/add: kelimeyi kişisel listeye ekler
-# - DELETE /vocabulary/{item_id}:   kelimeyi kişisel listeden çıkarır
-# - GET  /vocabulary/history:       son tekrarlar
-# - GET  /vocabulary/me:            kişisel kelime listesi ve durum sayıları
-#
-# README'ye uygunluk:
-# - 6.4: kelime bilgileri; kullanıcı kişisel listesine kelime ekleyebilir
-# - 7.1–7.3: aralıklı tekrar (srs.py), tekrar kararları, kelime durumları
-# - Tasarım ilkesi: her tekrar sonuç, süre ve zamanla kaydedilir (vocabulary_reviews)
-# - 10.1: kullanıcı yalnızca kendi verisini görür (kimlik token'dan gelir)
-
 import os
 from typing import Literal
 
@@ -30,30 +13,23 @@ router = APIRouter(prefix="/vocabulary", tags=["Kelime tekrarı"])
 
 Level = Literal["A1", "A2", "B1", "B2", "C1", "C2"]
 
-# Ayarlanabilir sınırlar (koda gömülmez)
-DAILY_NEW_WORDS = int(os.getenv("DAILY_NEW_WORDS", "5"))  # günde en fazla kaç yeni kelime
-MAX_DUE_CARDS = 30                                          # bir seferde en fazla tekrar kartı
+DAILY_NEW_WORDS = int(os.getenv("DAILY_NEW_WORDS", "5"))
+MAX_DUE_CARDS = 30
 
 ITEM_COLUMNS = (
     "i.id, i.word, i.meaning_tr, i.part_of_speech, i.pronunciation, "
     "i.example, i.level, i.context"
 )
-# Türkiye saatiyle bugünün başlangıcı (writing.py'deki günlük limitle aynı kural)
 TODAY_START = "date_trunc('day', now() at time zone 'Europe/Istanbul') at time zone 'Europe/Istanbul'"
 
 
-# ---- Gelen verinin biçimi (README 3.4) ----
-
 class ReviewRequest(BaseModel):
     item_id: int
-    result: Literal["easy", "hard", "forgot"]   # Kolay / Zorlandım / Hatırlamadım
+    result: Literal["easy", "hard", "forgot"]
     response_time_ms: int | None = Field(default=None, ge=0)
 
 
-# ---- Yardımcı fonksiyonlar ----
-
 def get_vocabulary_level(db, user_id):
-    # Sırayla: vocabulary seviyesi (seviye testinden) → öz değerlendirme → A1
     row = db.execute(
         "select current_level from user_skill_levels where user_id = %s and skill = 'vocabulary'",
         (user_id,),
@@ -75,11 +51,8 @@ def get_item(db, item_id):
     return item
 
 
-# ---- Endpoint'ler ----
-
 @router.get("/review")
 def get_review_cards(user_id=Depends(get_current_user_id), db=Depends(get_db)):
-    # 1) Tekrar zamanı gelmiş kelimeler (en çok geciken önce)
     due = db.execute(
         f"select {ITEM_COLUMNS}, uv.status, uv.step, uv.next_review_at "
         "from user_vocabulary uv join vocabulary_items i on i.id = uv.item_id "
@@ -88,7 +61,6 @@ def get_review_cards(user_id=Depends(get_current_user_id), db=Depends(get_db)):
         (user_id, MAX_DUE_CARDS),
     ).fetchall()
 
-    # 2) Yeni kelimeler: bugün daha önce verilen yeni kelimeler günlük hakdan düşülür
     started_today = db.execute(
         "select count(*) as total from user_vocabulary "
         f"where user_id = %s and not added_by_user and created_at >= {TODAY_START}",
@@ -98,7 +70,6 @@ def get_review_cards(user_id=Depends(get_current_user_id), db=Depends(get_db)):
 
     level = get_vocabulary_level(db, user_id)
 
-    # Kullanıcının hedefine uyan kelimeler önce gelir (README 2.3, 5.5); seviye filtresi aynı kalır.
     profile = db.execute(
         "select learning_goals from user_profiles where user_id = %s", (user_id,)
     ).fetchone()
@@ -123,14 +94,12 @@ def get_review_cards(user_id=Depends(get_current_user_id), db=Depends(get_db)):
 def save_review(body: ReviewRequest, user_id=Depends(get_current_user_id), db=Depends(get_db)):
     get_item(db, body.item_id)
 
-    # Kelimenin şu anki adımı (ilk kez görülüyorsa 0)
     current = db.execute(
         "select step from user_vocabulary where user_id = %s and item_id = %s",
         (user_id, body.item_id),
     ).fetchone()
     step_before = current["step"] if current else 0
 
-    # Aralıklı tekrar kuralları (srs.py)
     step_after = next_step(step_before, body.result)
     status = next_status(step_after, body.result)
     days = days_until_review(step_after)
@@ -149,7 +118,6 @@ def save_review(body: ReviewRequest, user_id=Depends(get_current_user_id), db=De
         (user_id, body.item_id, status, step_after, days, correct, 1 - correct),
     ).fetchone()
 
-    # Her tekrarın kaydı (tasarım ilkesi: her cevap saklanır)
     db.execute(
         "insert into vocabulary_reviews "
         "(user_id, item_id, result, step_before, step_after, response_time_ms) "
@@ -166,8 +134,6 @@ def list_items(
     user_id=Depends(get_current_user_id),
     db=Depends(get_db),
 ):
-    # Kelime havuzu; seviye verilmezse kullanıcının seviyesi.
-    # in_my_list: kişisel listede mi? my_status: listedeyse durumu (değilse None)
     if level is None:
         level = get_vocabulary_level(db, user_id)
     items = db.execute(
@@ -182,7 +148,6 @@ def list_items(
 
 @router.post("/{item_id}/add", status_code=201)
 def add_to_my_list(item_id: int, user_id=Depends(get_current_user_id), db=Depends(get_db)):
-    # README 6.4: kelimeyi kişisel listeye ekler; bugünden itibaren tekrar kartlarında çıkar.
     get_item(db, item_id)
     state = db.execute(
         "insert into user_vocabulary (user_id, item_id, added_by_user) values (%s, %s, true) "
@@ -195,8 +160,6 @@ def add_to_my_list(item_id: int, user_id=Depends(get_current_user_id), db=Depend
 
 @router.delete("/{item_id}", status_code=204)
 def remove_from_my_list(item_id: int, user_id=Depends(get_current_user_id), db=Depends(get_db)):
-    # Kelimeyi kişisel listeden çıkarır; artık tekrar kartlarında çıkmaz.
-    # Geçmiş tekrarlar (vocabulary_reviews) silinmez: gelişim panelindeki istatistikler bozulmasın.
     removed = db.execute(
         "delete from user_vocabulary where user_id = %s and item_id = %s returning item_id",
         (user_id, item_id),
@@ -211,7 +174,6 @@ def get_review_history(
     user_id=Depends(get_current_user_id),
     db=Depends(get_db),
 ):
-    # Son tekrarlar, yeniden eskiye (Flutter'daki "tekrar geçmişi" ekranı)
     reviews = db.execute(
         "select r.id, r.item_id, i.word, r.result, r.step_before, r.step_after, "
         "r.response_time_ms, r.reviewed_at "
@@ -224,7 +186,6 @@ def get_review_history(
 
 @router.get("/me")
 def get_my_vocabulary(user_id=Depends(get_current_user_id), db=Depends(get_db)):
-    # Kişisel kelime listesi ve durum sayıları (gelişim paneli için)
     words = db.execute(
         f"select {ITEM_COLUMNS}, uv.status, uv.step, uv.next_review_at, uv.last_reviewed_at, "
         "uv.correct_count, uv.wrong_count, uv.added_by_user "

@@ -34,7 +34,12 @@ void main() {
   group('Skill', () {
     test('keeps all six learning skills independently addressable', () {
       expect(Skill.values.map((skill) => skill.name).toSet(), {
-        'grammar', 'vocabulary', 'reading', 'listening', 'writing', 'speaking',
+        'grammar',
+        'vocabulary',
+        'reading',
+        'listening',
+        'writing',
+        'speaking',
       });
     });
   });

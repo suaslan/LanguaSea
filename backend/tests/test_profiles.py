@@ -1,12 +1,3 @@
-# test_profiles.py – Profil endpoint'lerinin biçim kontrolü ve kimlik doğrulama testleri
-#
-# Veritabanına bağlanmadan çalışır: kimlik doğrulama ve veritabanı bağımlılıklarının
-# yerine sahtelerini koyuyoruz (dependency_overrides). Böylece sadece "gelen veri
-# doğru mu, yanlışsa reddediliyor mu?" sorusunu test ediyoruz.
-#
-# Çalıştırma (backend klasöründe, sanal ortam etkinken):
-#   python -m pytest
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -24,7 +15,6 @@ VALID_PROFILE = {
 
 class FakeResult:
     def fetchone(self):
-        # Veritabanı kayıt sonrası profili geri veriyormuş gibi davranır
         return {**VALID_PROFILE, "created_at": None, "updated_at": None}
 
 
@@ -51,7 +41,6 @@ def test_gecerli_profil_kaydedilir(client):
 
 
 def test_oz_degerlendirme_bos_birakilabilir(client):
-    # README 4.1: öz değerlendirme isteğe bağlı
     profile = {**VALID_PROFILE}
     del profile["self_assessed_level"]
     assert client.put("/profile/me", json=profile).status_code == 200
@@ -78,7 +67,6 @@ def test_gecersiz_seviye_reddedilir(client):
 
 
 def test_token_olmadan_profil_okunamaz():
-    # Sahte kimlik olmadan: gerçek kimlik doğrulama devrede → 401
     app.dependency_overrides[get_db] = fake_db
     try:
         response = TestClient(app).get("/profile/me")
@@ -86,8 +74,6 @@ def test_token_olmadan_profil_okunamaz():
         app.dependency_overrides.clear()
     assert response.status_code == 401
 
-
-# ---- Kalıcı AI izni (README 10.3) ----
 
 def test_ai_izni_kaydedilir(client):
     response = client.put("/profile/me/ai-writing-consent", json={"allow_ai_writing_evaluation": True})
@@ -103,7 +89,7 @@ def test_profil_yoksa_ai_izni_404():
     from tests.fakes import FakeDb as RuleDb
 
     def empty_db():
-        yield RuleDb([])     # update hiçbir satırı değiştirmedi → profil yok
+        yield RuleDb([])
 
     app.dependency_overrides[get_db] = empty_db
     app.dependency_overrides[get_current_user_id] = lambda: "test-kullanici"
@@ -136,8 +122,6 @@ def test_profil_test_tamamlanma_bilgisini_icerir():
         app.dependency_overrides.clear()
 
 
-# --- "Verilerimi sil" (README 10.1, 10.2) ---
-
 def delete_data(db, query=""):
     def fake_db():
         yield db
@@ -154,7 +138,7 @@ def test_onay_olmadan_veri_silinmez_422():
     db = FakeDb([])
     assert delete_data(db).status_code == 422
     assert delete_data(db, "?confirm=false").status_code == 422
-    assert db.queries == []   # hiçbir şey silinmedi
+    assert db.queries == []
 
 
 def test_onayla_butun_ogrenme_verisi_siralamayla_silinir_204():
@@ -164,15 +148,13 @@ def test_onayla_butun_ogrenme_verisi_siralamayla_silinir_204():
     response = delete_data(db, "?confirm=true")
 
     assert response.status_code == 204
-    deleted = [query.split()[2] for query, _ in db.queries]   # "delete from <tablo> where ..."
+    deleted = [query.split()[2] for query, _ in db.queries]
     assert deleted == USER_DATA_TABLES
-    assert deleted[-1] == "user_profiles"                     # profil en son silinir
-    # her silme sadece giriş yapan kullanıcıya bağlıdır
+    assert deleted[-1] == "user_profiles"
     assert all(params == ("test-kullanici",) for _, params in db.queries)
 
 
 def test_silinen_tablolar_semadaki_kullanici_tablolariyla_ayni():
-    # Yeni bir kullanıcı tablosu eklenip silme listesine unutulursa bu test yakalar.
     import re
     from pathlib import Path
     from app.profiles import USER_DATA_TABLES
@@ -181,6 +163,5 @@ def test_silinen_tablolar_semadaki_kullanici_tablolariyla_ayni():
     tables = {}
     for match in re.finditer(r"create table (\w+) \((.*?)\n\);", schema, re.S):
         tables[match.group(1)] = match.group(2)
-    # Doğrudan auth.users'a bağlı (user_id sütunlu) tablolar
     owned = {name for name, body in tables.items() if re.search(r"user_id uuid", body)}
     assert owned == set(USER_DATA_TABLES)

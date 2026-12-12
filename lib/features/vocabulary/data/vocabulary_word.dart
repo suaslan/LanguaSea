@@ -43,7 +43,6 @@ class VocabularyWord {
     'conjunction': 'bağlaç',
   };
 
-  /// Kelime türü, ör. "isim (noun)" (README 6.4). Tür bilinmiyorsa null.
   String? get typeLabel {
     final type = partOfSpeech;
     if (type == null || type.isEmpty) return null;
@@ -51,7 +50,6 @@ class VocabularyWord {
     return turkish == null ? type : '$turkish ($type)';
   }
 
-  /// Kartta telaffuzun yanında gösterilen satır: "/rɪˈməʊt/ · sıfat (adjective)".
   String? get pronunciationLine {
     final parts = [phonetic, typeLabel].whereType<String>().toList();
     return parts.isEmpty ? null : parts.join('  ·  ');
