@@ -141,7 +141,7 @@ class _AssessmentQuestionsScreenState
           style: TextStyle(color: primaryText),
         ),
         content: Text(
-          '$_questions.length soruluk testini tamamlamak istiyor musun? '
+          '${_questions.length} soruluk testini tamamlamak istiyor musun? '
           'Cevaplamadığın sorular yanlış olarak değerlendirilecektir.',
           style: const TextStyle(color: secondaryText),
         ),

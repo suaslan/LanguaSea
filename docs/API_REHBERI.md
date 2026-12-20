@@ -253,7 +253,8 @@ Cevap (201):
   ],
   "summary": "Metin konuyu anlaşılır şekilde ele alıyor...",
   "remaining_today": 19,
-  "level_change": null
+  "level_change": null,
+  "level_progress": { "level": "B2", "count": 1, "needed": 5 }
 }
 ```
 
@@ -267,7 +268,9 @@ Cevap (201):
 | `errors[].grammar_note` | **Ekibin doğruladığı kural anlatımı (RAG).** Varsa kartta açılır bir "📘 Kuralı gör" bölümü: `title`, `rule`, `examples`, `common_mistake`. Konusu olmayan hatalarda `null` → bölümü gizleyin |
 | `summary` | Genel yorum (Türkçe) |
 | `remaining_today` | "Bugün 19 hakkın kaldı" |
-| `level_change` | Genelde `null`. Seviye değiştiyse `{"from": "B1", "to": "B2"}` → kutlama mesajı ("Yazma seviyen B2'ye yükseldi 🎉"); düşüşte nazik bir dil ("Seviyeni B1'e ayarladık, birlikte güçlendirelim"). Kural: aynı seviyedeki son 5 yazının ortalaması ≥ 4.0 → artış, ≤ 2.0 → düşüş. |
+| `level_change` | Genelde `null`. Seviye değiştiyse `{"from": "B1", "to": "B2"}` → kutlama mesajı ("Yazma seviyen B2'ye yükseldi 🎉"); düşüşte nazik bir dil ("Seviyeni B1'e ayarladık, birlikte güçlendirelim"). Kural: aynı seviyedeki son 5 yazının ortalaması ≥ 4.0 → artış, ≤ 2.0 → düşüş. Kullanıcının seviyesinden zor görevler seviyeyi artırabilir ama düşürmez; kolay görevler değiştirmez. |
+| `level_progress` | Seviye güncellemesi için kaç yazı birikti: "B2 düzeyinde 1/5 yazı" |
+| `level` | Yazının değerlendirildiği seviye: görev seçildiyse **görevin**, serbest yazıda kullanıcının seviyesi |
 
 Ölçüt adlarının Türkçesi:
 
@@ -385,11 +388,12 @@ Kart akışı: `GET /vocabulary/review` → her kart için `POST /vocabulary/rev
 | `hard` | Zorlandım | Aynı aralık |
 | `forgot` | Hatırlamadım | 1 güne döner, durum "Tekrar gerekli" |
 
-Cevap: `{ "item_id": 31, "status": "learning", "step": 1, "next_review_at": "...", "correct_count": 1, "wrong_count": 0, "days_until_review": 3 }`
+Cevap: `{ "item_id": 31, "status": "learning", "step": 1, "next_review_at": "...", "correct_count": 1, "wrong_count": 0, "days_until_review": 3, "level_change": null }`
+→ `level_change`: son 10 farklı kelimeye göre Vocabulary seviyesi değiştiyse `{"from": "A1", "to": "A2"}`.
 → Kart sonrası küçük bilgi: "3 gün sonra tekrar göreceksin".
 
 ### `GET /vocabulary/items?level=B1` – kelime havuzu
-Seviye verilmezse kullanıcının seviyesi. Her kelimede `in_my_list` (kişisel listede mi) ve
+Seviye verilmezse kullanıcının seviyesi; **bütün seviyeler için `level=all`** ("Tümü" filtresi bunu göndermeli). Her kelimede `in_my_list` (kişisel listede mi) ve
 `my_status` (listedeyse durumu, değilse `null`) var.
 
 ### `POST /vocabulary/{item_id}/add` – kişisel listeye ekle (201)
@@ -461,6 +465,30 @@ Konu verilmezse öğrenen modelin en zayıf grammar konusu seçilir. Başka konu
 ```
 Doğru şık ve açıklama **cevap gönderildikten sonra** gelir. Seviye testi sorusu gönderilirse 422.
 
+`POST /grammar/practice` cevabında ayrıca `level_change` var: kullanıcının seviyesindeki son 6 farklı
+soruda en az 5 doğru → bir basamak artış, en çok 1 doğru → düşüş. Değişmediyse `null`.
+
+---
+
+## 7b. Reading alıştırması
+
+### `GET /reading/practice` – okuma metni ve soruları
+Seviye verilmezse kullanıcının Reading seviyesi (`?level=B1` ile seçilebilir). Her istekte önce hiç
+çözülmemiş metin gelir; hepsi çözüldüyse en eski çözülen tekrar gelir.
+```json
+{
+  "level": "A2",
+  "passage": { "id": 9, "level": "A2", "title": "A New Neighbour", "body": "Last month, ..." },
+  "questions": [ { "id": 301, "level": "A2", "topic": "detail", "prompt": "Why did Maria...?",
+                   "options": ["...", "...", "...", "..."] } ],
+  "message": null
+}
+```
+Metin yoksa `passage` `null`, `questions` boş, `message` dolu gelir → mesajı gösterin.
+
+### `POST /reading/practice` – cevaplar
+İstek ve cevap `POST /grammar/practice` ile **aynı** (`results`, `mastery`, `level_change`).
+
 ---
 
 ## 8. Günlük plan (README 5.6, 8.1)
@@ -497,7 +525,7 @@ Doğru şık ve açıklama **cevap gönderildikten sonra** gelir. Seviye testi s
   "weekly_goal_days": 5, "active_days_this_week": 3,
   "active_dates_this_week": ["2026-12-07", "2026-12-08", "2026-12-09"],
   "goal_met": false,
-  "this_week": { "writings": 2, "vocabulary_reviews": 10, "practice_answers": 6 },
+  "this_week": { "writings": 2, "vocabulary_reviews": 10, "practice_answers": 6, "reading_answers": 3 },
   "streak": { "current": 3, "longest": 5 },
   "badges": [ { "id": "first_writing", "title": "İlk yazı", "description": "İlk yazını değerlendirt",
                 "earned": true, "progress": 1, "threshold": 1 } ]

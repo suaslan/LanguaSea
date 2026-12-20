@@ -60,3 +60,33 @@ def test_c2_ustune_a1_altina_gecilmez():
 
 def test_sadece_son_yazilar_dikkate_alinir():
     assert next_level("A2", [4.4] * LEVEL_WINDOW + [1.0, 1.0]) == "B1"
+
+
+from app.learning import PRACTICE_WINDOW, answer_score, level_after_writing, review_score
+
+
+def scores(correct, wrong):
+    return [answer_score(True)] * correct + [answer_score(False)] * wrong
+
+
+def test_alistirma_cevaplari_ayni_kuralla_seviyeyi_gunceller():
+    assert next_level("A2", scores(5, 1), PRACTICE_WINDOW) == "B1"
+    assert next_level("A2", scores(4, 2), PRACTICE_WINDOW) == "A2"
+    assert next_level("A2", scores(1, 5), PRACTICE_WINDOW) == "A1"
+    assert next_level("A2", scores(5, 0), PRACTICE_WINDOW) == "A2"
+
+
+def test_kelime_degerlendirmesi_puana_cevrilir():
+    assert [review_score(r) for r in ("easy", "hard", "forgot")] == [5, 3, 1]
+
+
+def test_zor_gorevde_iyi_yazilar_seviyeyi_bir_basamak_artirir():
+    assert level_after_writing("A1", "B1", [4.5] * LEVEL_WINDOW) == "A2"
+
+
+def test_zor_gorevdeki_dusuk_puan_seviyeyi_dusurmez():
+    assert level_after_writing("A2", "B1", [1.5] * LEVEL_WINDOW) == "A2"
+
+
+def test_kolay_gorev_seviyeyi_degistirmez():
+    assert level_after_writing("B1", "A1", [5.0] * LEVEL_WINDOW) == "B1"

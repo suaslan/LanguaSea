@@ -7,8 +7,9 @@ from pydantic import BaseModel, Field
 
 from app.auth import get_current_user_id
 from app.db import get_db
-from app.learning import LEVEL_WINDOW, next_level, weak_topics
-from app.mastery import record_topic_result
+from app.learning import LEVEL_WINDOW, level_after_writing, weak_topics
+from app.levels import SINCE_LAST_CHANGE, save_level
+from app.mastery import record_topic_results
 from app.writing_ai import WritingAIError, evaluate_writing
 
 router = APIRouter(prefix="/writing", tags=["Writing Assistant"])
@@ -71,13 +72,8 @@ def get_weak_topics(db, user_id):
 
 
 def update_topic_mastery(db, user_id, errors):
-    topics = set()
-    for error in errors:
-        if error["topic"]:
-            topics.add(error["topic"])
-
-    for topic in topics:
-        record_topic_result(db, user_id, "grammar", topic, 0)
+    topics = {error["topic"] for error in errors if error["topic"]}
+    record_topic_results(db, user_id, "grammar", [(topic, 0) for topic in sorted(topics)])
 
 
 def attach_grammar_notes(db, errors):
@@ -94,26 +90,32 @@ def attach_grammar_notes(db, errors):
     return [{**error, "grammar_note": notes.get(error["topic"])} for error in errors]
 
 
-def update_writing_level(db, user_id, level):
+def update_writing_level(db, user_id, level, text_level):
     rows = db.execute(
         "select round((grammar_score + vocabulary_score + mechanics_score "
         "+ sentence_structure_score + coherence_score)::numeric / 5, 2) as average "
         "from writing_submissions where user_id = %s and level_at_submission = %s "
+        f"and created_at >= {SINCE_LAST_CHANGE} "
         "order by created_at desc, id desc limit %s",
-        (user_id, level, LEVEL_WINDOW),
+        (user_id, text_level, user_id, "writing", LEVEL_WINDOW),
     ).fetchall()
-    new_level = next_level(level, [float(row["average"]) for row in rows])
-    if new_level == level:
-        return None
+    progress = {"level": text_level, "count": len(rows), "needed": LEVEL_WINDOW}
 
+    new_level = level_after_writing(level, text_level, [float(row["average"]) for row in rows])
+    if new_level != level:
+        save_level(db, user_id, "writing", new_level)
+        return {"from": level, "to": new_level}, progress
+
+    # İlk yazıdan itibaren seviye kayıtlı olsun; tarih ilk yazının tarihidir ki
+    # daha önceki yazılar da kanıt sayılsın.
     db.execute(
-        "insert into user_skill_levels (user_id, skill, current_level, source) "
-        "values (%s, 'writing', %s, 'practice') "
-        "on conflict (user_id, skill) do update set "
-        "current_level = excluded.current_level, source = excluded.source, updated_at = now()",
-        (user_id, new_level),
+        "insert into user_skill_levels (user_id, skill, current_level, source, updated_at) "
+        "select %s, 'writing', %s, 'practice', min(created_at) "
+        "from writing_submissions where user_id = %s "
+        "on conflict (user_id, skill) do nothing",
+        (user_id, level, user_id),
     )
-    return {"from": level, "to": new_level}
+    return None, progress
 
 
 @router.get("/tasks")
@@ -217,7 +219,7 @@ def create_submission(
     task = None
     if body.task_id is not None:
         task = db.execute(
-            "select id, instructions, min_words, max_words from writing_tasks where id = %s and is_active",
+            "select id, level, instructions, min_words, max_words from writing_tasks where id = %s and is_active",
             (body.task_id,),
         ).fetchone()
         if task is None:
@@ -240,7 +242,9 @@ def create_submission(
             detail="Yazının yapay zekâyla değerlendirilmesine izin vermedin. Profil > Gizlilik bölümünden açabilirsin.",
         )
 
-    level = get_writing_level(db, user_id, profile)
+    user_level = get_writing_level(db, user_id, profile)
+    # Görev seçildiyse yazı, görevin seviyesine göre değerlendirilir.
+    level = task["level"] if task else user_level
     weak = get_weak_topics(db, user_id)
 
     try:
@@ -282,7 +286,7 @@ def create_submission(
 
     update_topic_mastery(db, user_id, feedback["errors"])
 
-    level_change = update_writing_level(db, user_id, level)
+    level_change, level_progress = update_writing_level(db, user_id, user_level, level)
 
     errors = attach_grammar_notes(db, feedback["errors"])
 
@@ -296,4 +300,5 @@ def create_submission(
         "summary": feedback["summary"],
         "remaining_today": DAILY_WRITING_LIMIT - used_today - 1,
         "level_change": level_change,
+        "level_progress": level_progress,
     }

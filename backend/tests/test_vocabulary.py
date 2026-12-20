@@ -72,7 +72,7 @@ def test_gunluk_yeni_kelime_hakki_dolunca_yeni_gelmez(client_with):
     db = FakeDb([
         ("uv.next_review_at <= now()", []),
         ("count(*) as total from user_vocabulary", [{"total": 5}]),
-        ("skill = 'vocabulary'", [{"current_level": "B2"}]),
+        ("select current_level", [{"current_level": "B2"}]),
         ("from vocabulary_items i where i.level", [WORD]),
     ])
     client_with(db).get("/vocabulary/review")
@@ -84,7 +84,7 @@ def test_kartlar_zamani_gelenler_ve_yeniler(client_with):
     db = FakeDb([
         ("uv.next_review_at <= now()", [{**WORD, "status": "learning", "step": 1, "next_review_at": "..."}]),
         ("count(*) as total from user_vocabulary", [{"total": 0}]),
-        ("skill = 'vocabulary'", [{"current_level": "B2"}]),
+        ("select current_level", [{"current_level": "B2"}]),
         ("from vocabulary_items i where i.level", [{**WORD, "id": 32, "word": "negotiate"}]),
     ])
     data = client_with(db).get("/vocabulary/review").json()
@@ -121,3 +121,20 @@ def test_tekrar_gecmisi(client_with):
     ])])
     data = client_with(db).get("/vocabulary/history?limit=10").json()
     assert data["reviews"][0]["word"] == "remote"
+
+
+def test_seviye_bitince_ust_seviyeden_kelime_onerilir(client_with):
+    db = FakeDb([
+        ("count(*) as total from user_vocabulary", [{"total": 0}]),
+        ("select current_level", [{"current_level": "A1"}]),
+    ])
+    client_with(db).get("/vocabulary/review")
+    params = [p for q, p in db.queries if "from vocabulary_items i where i.level" in q][0]
+    assert params[0] == ["A1", "A2"]
+
+
+def test_butun_kelimeler_istenebilir(client_with):
+    db = FakeDb([("from vocabulary_items i", [WORD])])
+    data = client_with(db).get("/vocabulary/items?level=all").json()
+    assert data["level"] == "all"
+    assert len(data["items"]) == 1

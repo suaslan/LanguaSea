@@ -129,12 +129,13 @@ Başlangıç veri havuzu:
 
 | İçerik | Adet |
 |---|---|
-| Özgün okuma metni | 6 |
+| Özgün okuma metni (6 seviye testi, 12 alıştırma) | 18 |
 | Seviye testi sorusu (Grammar, Vocabulary, Reading; her seviyeden 3) | 54 |
 | Dil bilgisi alıştırma sorusu | 54 |
+| Okuma alıştırma sorusu | 36 |
 | Doğrulanmış Türkçe dil bilgisi anlatımı | 18 |
 | Yazma görevi | 12 |
-| Kelime | 60 |
+| Kelime | 251 |
 
 ## 🧩 Uygulama Modülleri ve Çalışma Mantığı
 
@@ -336,6 +337,10 @@ LanguaSea/
 7. Riverpod Documentation. https://riverpod.dev/
 8. Anthropic API Documentation. https://docs.anthropic.com/
 9. Git Documentation. https://git-scm.com/doc
+10. Tono, Y. *The CEFR-J Wordlist Version 1.5.* Tokyo University of Foreign Studies. http://www.cefr-j.org/download.html (erişim: https://github.com/openlanguageprofiles/olp-en-cefrj)
+11. Octanove Labs. *Octanove Vocabulary Profile C1/C2 Version 1.0.* CC BY-SA 4.0. https://github.com/openlanguageprofiles/olp-en-cefrj
+
+> **İçerik kaynakları:** Genişletilmiş kelime havuzundaki (`backend/sql/seed_vocabulary_2.sql`) kelime seviyeleri A1–B2 için CEFR-J (10), C1–C2 için Octanove (11) listesinden alınmıştır. Octanove'dan türetilen C1–C2 bölümü aynı lisansla (CC BY-SA 4.0) paylaşılır. Türkçe anlamlar, örnek cümleler ve okuma metinleri proje için hazırlanmıştır.
 
 ---
 

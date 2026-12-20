@@ -1,28 +1,17 @@
 # Flutter'a giden sorularda doğru cevap YOKTUR; cevap gönderildikten sonra açıklamayla birlikte verilir.
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
 
 from app.auth import get_current_user_id
 from app.db import get_db
 from app.learning import MIN_OBSERVATIONS
-from app.mastery import record_topic_result
+from app.practice import PracticeRequest, grade_practice
 from app.writing import get_profile, get_weak_topics, get_writing_level
 from app.writing_ai import GRAMMAR_TOPICS
 
 router = APIRouter(prefix="/grammar", tags=["Grammar Coach"])
 
 PRACTICE_SIZE = 5
-
-
-class PracticeAnswer(BaseModel):
-    question_id: int
-    selected_option: int | None = Field(default=None, ge=0, le=3)
-    response_time_ms: int | None = Field(default=None, ge=0)
-
-
-class PracticeRequest(BaseModel):
-    answers: list[PracticeAnswer] = Field(min_length=1, max_length=20)
 
 
 @router.get("/coach")
@@ -98,54 +87,4 @@ def submit_practice(
     user_id=Depends(get_current_user_id),
     db=Depends(get_db),
 ):
-    question_ids = [answer.question_id for answer in body.answers]
-    rows = db.execute(
-        "select id, topic, correct_option, explanation from questions "
-        "where is_active and purpose = 'practice' and skill = 'grammar' and id = any(%s)",
-        (question_ids,),
-    ).fetchall()
-    questions = {row["id"]: row for row in rows}
-
-    unknown = sorted(set(question_ids) - questions.keys())
-    if unknown:
-        raise HTTPException(status_code=422, detail=f"Geçersiz alıştırma sorusu: {unknown}")
-
-    results = []
-    for answer in body.answers:
-        question = questions[answer.question_id]
-        is_correct = answer.selected_option == question["correct_option"]
-
-        db.execute(
-            "insert into practice_responses "
-            "(user_id, question_id, selected_option, is_correct, response_time_ms) "
-            "values (%s, %s, %s, %s, %s)",
-            (user_id, answer.question_id, answer.selected_option, is_correct,
-             answer.response_time_ms),
-        )
-        record_topic_result(db, user_id, "grammar", question["topic"], 1 if is_correct else 0)
-
-        results.append({
-            "question_id": answer.question_id,
-            "is_correct": is_correct,
-            "correct_option": question["correct_option"],
-            "explanation": question["explanation"],
-        })
-
-    topics = list({question["topic"] for question in questions.values()})
-    mastery = db.execute(
-        "select topic, mastery, observations from user_topic_mastery "
-        "where user_id = %s and skill = 'grammar' and topic = any(%s)",
-        (user_id, topics),
-    ).fetchall()
-
-    return {
-        "correct_count": sum(1 for result in results if result["is_correct"]),
-        "total_count": len(results),
-        "results": results,
-        "mastery": [
-            {"topic": row["topic"], "mastery": float(row["mastery"]),
-             "observations": row["observations"],
-             "enough_data": row["observations"] >= MIN_OBSERVATIONS}
-            for row in mastery
-        ],
-    }
+    return grade_practice(db, user_id, "grammar", body.answers)
