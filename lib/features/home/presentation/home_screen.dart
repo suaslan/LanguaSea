@@ -786,54 +786,64 @@ class _TopicRecommendations extends ConsumerWidget {
         return Column(
           children: [
             for (final item in topics.take(3))
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: HomeScreen.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: HomeScreen.accent.withValues(alpha: .12),
+              GestureDetector(
+                onTap: item['skill'] == 'grammar'
+                    ? () => context.push(
+                        Uri(
+                          path: AppRoutes.grammarCoach,
+                          queryParameters: {'topic': '${item['topic']}'},
+                        ).toString(),
+                      )
+                    : null,
+                child: Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: HomeScreen.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: HomeScreen.accent.withValues(alpha: .12),
+                    ),
                   ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.menu_book_rounded,
-                      color: HomeScreen.accent,
-                    ),
-                    const SizedBox(width: 11),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${item['topic'] ?? '—'}',
-                            style: const TextStyle(
-                              color: HomeScreen.primaryText,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            '${item['skill'] ?? '—'} · '
-                            '${item['observations'] ?? 0} gözlem',
-                            style: const TextStyle(
-                              color: HomeScreen.secondaryText,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      item['mastery']?.toString() ?? '—',
-                      style: const TextStyle(
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.menu_book_rounded,
                         color: HomeScreen.accent,
-                        fontWeight: FontWeight.w700,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${item['topic'] ?? '—'}',
+                              style: const TextStyle(
+                                color: HomeScreen.primaryText,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              '${item['skill'] ?? '—'} · '
+                              '${item['observations'] ?? 0} gözlem',
+                              style: const TextStyle(
+                                color: HomeScreen.secondaryText,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        item['mastery']?.toString() ?? '—',
+                        style: const TextStyle(
+                          color: HomeScreen.accent,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
           ],

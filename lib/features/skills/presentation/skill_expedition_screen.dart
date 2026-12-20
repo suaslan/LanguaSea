@@ -202,24 +202,50 @@ class SkillExpeditionScreen extends StatelessWidget {
               const _NoTopicData()
             else
               for (final item in topicMasteries) _TopicMasteryCard(item: item),
-            if (skill == Skill.writing) ...[
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: () => context.push(AppRoutes.writing),
-                icon: const Icon(Icons.edit_note_rounded),
-                label: const Text('Writing görevlerini aç'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: SkillDetailScreen.accent,
-                  foregroundColor: SkillDetailScreen.background,
-                  minimumSize: const Size.fromHeight(50),
-                ),
+            if (skill == Skill.writing)
+              const _PracticeButton(
+                label: 'Writing görevlerini aç',
+                icon: Icons.edit_note_rounded,
+                path: AppRoutes.writing,
               ),
-            ],
+            if (skill == Skill.vocabulary)
+              const _PracticeButton(
+                label: 'Kelime çalışmasını aç',
+                icon: Icons.style_rounded,
+                path: AppRoutes.vocabulary,
+              ),
           ],
         ),
       ),
     );
   }
+}
+
+class _PracticeButton extends StatelessWidget {
+  const _PracticeButton({
+    required this.label,
+    required this.icon,
+    required this.path,
+  });
+
+  final String label;
+  final IconData icon;
+  final String path;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 20),
+    child: FilledButton.icon(
+      onPressed: () => context.push(path),
+      icon: Icon(icon),
+      label: Text(label),
+      style: FilledButton.styleFrom(
+        backgroundColor: SkillDetailScreen.accent,
+        foregroundColor: SkillDetailScreen.background,
+        minimumSize: const Size.fromHeight(50),
+      ),
+    ),
+  );
 }
 
 class _NoTopicData extends StatelessWidget {
@@ -257,48 +283,74 @@ class _TopicMasteryCard extends StatelessWidget {
 
   final Map<String, dynamic> item;
 
+  // Konunun alıştırma sayfası; Reading'in ekranı henüz olmadığı için kartı tıklanmaz.
+  String? get _practicePath => switch (item['skill']) {
+    'grammar' => Uri(
+      path: AppRoutes.grammarCoach,
+      queryParameters: {'topic': '${item['topic']}'},
+    ).toString(),
+    'vocabulary' => AppRoutes.vocabulary,
+    _ => null,
+  };
+
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    margin: const EdgeInsets.only(bottom: 10),
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: SkillDetailScreen.surface,
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Row(
-      children: [
-        const Icon(Icons.menu_book_rounded, color: SkillDetailScreen.accent),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${item['topic'] ?? '—'}',
-                style: const TextStyle(
-                  color: SkillDetailScreen.primaryText,
-                  fontWeight: FontWeight.w700,
-                ),
+  Widget build(BuildContext context) {
+    final path = _practicePath;
+    return GestureDetector(
+      onTap: path == null ? null : () => context.push(path),
+      child: Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: SkillDetailScreen.surface,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.menu_book_rounded,
+              color: SkillDetailScreen.accent,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${item['topic'] ?? '—'}',
+                    style: const TextStyle(
+                      color: SkillDetailScreen.primaryText,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    '${item['observations'] ?? 0} gözlem',
+                    style: const TextStyle(
+                      color: SkillDetailScreen.secondaryText,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
               ),
-              Text(
-                '${item['observations'] ?? 0} gözlem',
-                style: const TextStyle(
-                  color: SkillDetailScreen.secondaryText,
-                  fontSize: 12,
-                ),
+            ),
+            Text(
+              item['mastery']?.toString() ?? '—',
+              style: const TextStyle(
+                color: SkillDetailScreen.accent,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            if (path != null) ...[
+              const SizedBox(width: 6),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: SkillDetailScreen.accent,
               ),
             ],
-          ),
+          ],
         ),
-        Text(
-          item['mastery']?.toString() ?? '—',
-          style: const TextStyle(
-            color: SkillDetailScreen.accent,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
