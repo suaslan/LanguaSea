@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.auth import get_current_user_id
 from app.db import get_db
-from app.mastery import record_topic_result
+from app.mastery import record_topic_results
 from app.scoring import calculate_level, priority_skills
 from app.writing import get_weak_topics
 
@@ -112,31 +112,43 @@ def save_answers(
     if unknown:
         raise HTTPException(status_code=422, detail=f"Geçersiz soru numarası: {unknown}")
 
-    for answer in body.answers:
-        is_correct = (
-            answer.selected_option is not None
-            and answer.selected_option == correct_by_id[answer.question_id]
-        )
-        db.execute(
-            "insert into assessment_responses "
-            "(session_id, question_id, selected_option, is_correct, response_time_ms) "
-            "values (%s, %s, %s, %s, %s) "
-            "on conflict (session_id, question_id) do update set "
-            "selected_option = excluded.selected_option, "
-            "is_correct = excluded.is_correct, "
-            "response_time_ms = excluded.response_time_ms, "
-            "answered_at = now()",
-            (session_id, answer.question_id, answer.selected_option, is_correct,
-             answer.response_time_ms),
-        )
+    # Aynı soru iki kez gönderilirse son cevap geçerlidir; hepsi tek sorguda kaydedilir.
+    answers = list({answer.question_id: answer for answer in body.answers}.values())
+    db.execute(
+        "insert into assessment_responses "
+        "(session_id, question_id, selected_option, is_correct, response_time_ms) "
+        "select %s, * from unnest(%s::bigint[], %s::smallint[], %s::boolean[], %s::integer[]) "
+        "on conflict (session_id, question_id) do update set "
+        "selected_option = excluded.selected_option, "
+        "is_correct = excluded.is_correct, "
+        "response_time_ms = excluded.response_time_ms, "
+        "answered_at = now()",
+        (session_id,
+         [answer.question_id for answer in answers],
+         [answer.selected_option for answer in answers],
+         [answer.selected_option == correct_by_id[answer.question_id] for answer in answers],
+         [answer.response_time_ms for answer in answers]),
+    )
 
     return {"session_id": session_id, "saved": len(body.answers)}
 
 
-def get_focus(db, user_id, results):
+def get_missed_topics(db, session_id, limit=3):
+    rows = db.execute(
+        "select q.topic from assessment_responses r join questions q on q.id = r.question_id "
+        "where r.session_id = %s and q.skill = 'grammar' and not r.is_correct "
+        "order by q.level, q.id",
+        (session_id,),
+    ).fetchall()
+    return list(dict.fromkeys(row["topic"] for row in rows))[:limit]
+
+
+def get_focus(db, user_id, session_id, results):
+    # İlk testten sonra "zayıf konu" demek için yeterli gözlem (MIN_OBSERVATIONS) yoktur;
+    # o zaman testte yanlış yapılan en temel konular önerilir.
     return {
         "skills": priority_skills(results),
-        "weak_topics": get_weak_topics(db, user_id),
+        "weak_topics": get_weak_topics(db, user_id) or get_missed_topics(db, session_id),
     }
 
 
@@ -150,7 +162,7 @@ def finish_assessment(session_id: int, user_id=Depends(get_current_user_id), db=
         "from questions q "
         "left join assessment_responses r "
         "  on r.question_id = q.id and r.session_id = %s "
-        "where q.is_active and q.skill = any(%s)",
+        "where q.is_active and q.purpose = 'placement' and q.skill = any(%s)",
         (session_id, TEST_SKILLS),
     ).fetchall()
 
@@ -193,8 +205,11 @@ def finish_assessment(session_id: int, user_id=Depends(get_current_user_id), db=
         "order by q.level, q.id",
         (session_id,),
     ).fetchall()
-    for row in answered:
-        record_topic_result(db, user_id, row["skill"], row["topic"], 1 if row["is_correct"] else 0)
+    for skill in TEST_SKILLS:
+        record_topic_results(db, user_id, skill, [
+            (row["topic"], 1 if row["is_correct"] else 0)
+            for row in answered if row["skill"] == skill
+        ])
 
     db.execute(
         "update assessment_sessions set status = 'completed', finished_at = now() "
@@ -206,7 +221,7 @@ def finish_assessment(session_id: int, user_id=Depends(get_current_user_id), db=
         "session_id": session_id,
         "status": "completed",
         "results": results,
-        "focus": get_focus(db, user_id, results),
+        "focus": get_focus(db, user_id, session_id, results),
     }
 
 
@@ -227,5 +242,5 @@ def get_result(session_id: int, user_id=Depends(get_current_user_id), db=Depends
         "finished_at": session["finished_at"],
         "note": "Tahmini CEFR düzeyidir; resmî bir sınav sonucu veya sertifika değildir.",
         "results": results,
-        "focus": get_focus(db, user_id, results),
+        "focus": get_focus(db, user_id, session_id, results),
     }

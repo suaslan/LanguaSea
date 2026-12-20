@@ -85,8 +85,8 @@ def test_alistirma_degerlendirilir_kaydedilir_ve_ustalik_guncellenir(client_with
     assert response.status_code == 200
     assert (data["correct_count"], data["total_count"]) == (1, 2)
     assert data["results"][1]["correct_option"] == 0
-    assert db.ran("insert into practice_responses") == 2
-    assert db.ran("insert into user_topic_mastery") == 2
+    assert db.ran("insert into practice_responses") == 1
+    assert db.ran("insert into user_topic_mastery") == 1
     assert data["mastery"][0]["enough_data"] is True
 
 

@@ -64,7 +64,7 @@ def test_yeni_kelime_sorgusu_kullanicinin_hedefini_kullanir(review):
     query, params = new_words_query(db)
     assert "array_position" in query
     assert params[2] == ["business", "general"]
-    assert params[0] == "B1"
+    assert params[0] == ["B1", "B2"]
 
 
 def test_profil_okunamazsa_siralama_tercihi_bos_kalir(review):

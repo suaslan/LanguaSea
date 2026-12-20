@@ -4,6 +4,7 @@ from app.auth import get_current_user_id
 from app.db import get_db
 from app.planning import build_daily_plan
 from app.vocabulary import DAILY_NEW_WORDS, TODAY_START, get_vocabulary_level
+from app.word_selection import word_levels
 from app.writing import DAILY_WRITING_LIMIT, count_today_submissions, get_weak_topics
 
 router = APIRouter(prefix="/plan", tags=["Günlük plan"])
@@ -34,9 +35,9 @@ def count_words_for_today(db, user_id):
     ).fetchone()["total"]
     available_new = db.execute(
         "select count(*) as total from vocabulary_items i "
-        "where i.level = %s and i.is_active and not exists ("
+        "where i.level = any(%s) and i.is_active and not exists ("
         "  select 1 from user_vocabulary uv where uv.user_id = %s and uv.item_id = i.id)",
-        (get_vocabulary_level(db, user_id), user_id),
+        (word_levels(get_vocabulary_level(db, user_id)), user_id),
     ).fetchone()["total"]
     new_left = min(max(DAILY_NEW_WORDS - started_today, 0), available_new)
     return reviewed_today, due_now, new_left
@@ -55,8 +56,8 @@ def get_today_plan(user_id=Depends(get_current_user_id), db=Depends(get_db)):
     weak = get_weak_topics(db, user_id)
     written_today = count_today_submissions(db, user_id)
     practiced_today = db.execute(
-        "select count(*) as total from practice_responses "
-        f"where user_id = %s and created_at >= {TODAY_START}",
+        "select count(*) as total from practice_responses r join questions q on q.id = r.question_id "
+        f"where r.user_id = %s and q.skill = 'grammar' and r.created_at >= {TODAY_START}",
         (user_id,),
     ).fetchone()["total"]
 

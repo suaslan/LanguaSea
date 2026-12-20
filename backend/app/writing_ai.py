@@ -64,6 +64,9 @@ def build_prompt(level, goals, weak_topics, task=None):
     lines.append("- Copy 'original' exactly as it appears in the learner's text.")
     lines.append(f"- Show at most {MAX_ERRORS} of the most important errors.")
     lines.append("- Do not rewrite the whole text; help the learner improve their own writing.")
+    lines.append("- In 'alternative', give a short, natural English phrase a fluent speaker would use instead, "
+                 "suited to the learner's level. It must differ from 'correction'. "
+                 "Use null only for pure spelling or punctuation errors.")
     lines.append("- Write explanations and the summary in Turkish, simple and short.")
 
     lines.append("Reply with JSON only, in this format:")

@@ -20,7 +20,7 @@ def make_db(reviewed=0, due=0, new_available=5, written=0, practiced=0, profile=
         ("count(distinct item_id) as total from vocabulary_reviews", [{"total": reviewed}]),
         ("next_review_at <= now()", [{"total": due}]),
         ("not added_by_user", [{"total": 0}]),
-        ("skill = 'vocabulary'", [{"current_level": "B1"}]),
+        ("select current_level", [{"current_level": "B1"}]),
         ("from vocabulary_items i", [{"total": new_available}]),
         ("from user_topic_mastery", []),
         ("count(*) as total from writing_submissions", [{"total": written}]),

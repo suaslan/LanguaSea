@@ -6,8 +6,9 @@ from pydantic import BaseModel, Field
 
 from app.auth import get_current_user_id
 from app.db import get_db
+from app.levels import get_skill_level, update_level_from_reviews
 from app.srs import days_until_review, next_status, next_step
-from app.word_selection import context_order
+from app.word_selection import context_order, word_levels
 
 router = APIRouter(prefix="/vocabulary", tags=["Kelime tekrarı"])
 
@@ -30,16 +31,7 @@ class ReviewRequest(BaseModel):
 
 
 def get_vocabulary_level(db, user_id):
-    row = db.execute(
-        "select current_level from user_skill_levels where user_id = %s and skill = 'vocabulary'",
-        (user_id,),
-    ).fetchone()
-    if row:
-        return row["current_level"]
-    profile = db.execute(
-        "select self_assessed_level from user_profiles where user_id = %s", (user_id,)
-    ).fetchone()
-    return (profile and profile["self_assessed_level"]) or "A1"
+    return get_skill_level(db, user_id, "vocabulary")
 
 
 def get_item(db, item_id):
@@ -77,10 +69,10 @@ def get_review_cards(user_id=Depends(get_current_user_id), db=Depends(get_db)):
 
     new_words = db.execute(
         f"select {ITEM_COLUMNS} from vocabulary_items i "
-        "where i.level = %s and i.is_active and not exists ("
+        "where i.level = any(%s) and i.is_active and not exists ("
         "  select 1 from user_vocabulary uv where uv.user_id = %s and uv.item_id = i.id) "
-        "order by coalesce(array_position(%s::text[], i.context), 99), i.id limit %s",
-        (level, user_id, order, new_limit),
+        "order by i.level, coalesce(array_position(%s::text[], i.context), 99), i.id limit %s",
+        (word_levels(level), user_id, order, new_limit),
     ).fetchall()
 
     return {
@@ -125,12 +117,14 @@ def save_review(body: ReviewRequest, user_id=Depends(get_current_user_id), db=De
         (user_id, body.item_id, body.result, step_before, step_after, body.response_time_ms),
     )
 
-    return {**state, "days_until_review": days}
+    level_change = update_level_from_reviews(db, user_id)
+
+    return {**state, "days_until_review": days, "level_change": level_change}
 
 
 @router.get("/items")
 def list_items(
-    level: Level | None = None,
+    level: Level | Literal["all"] | None = None,
     user_id=Depends(get_current_user_id),
     db=Depends(get_db),
 ):
@@ -140,8 +134,8 @@ def list_items(
         f"select {ITEM_COLUMNS}, (uv.item_id is not null) as in_my_list, uv.status as my_status "
         "from vocabulary_items i "
         "left join user_vocabulary uv on uv.item_id = i.id and uv.user_id = %s "
-        "where i.level = %s and i.is_active order by i.word",
-        (user_id, level),
+        "where (%s = 'all' or i.level = %s) and i.is_active order by i.level, i.word",
+        (user_id, level, level),
     ).fetchall()
     return {"level": level, "items": items}
 

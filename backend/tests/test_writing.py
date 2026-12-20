@@ -194,3 +194,27 @@ def test_olmayan_gorev_ayrintisi_404(setup):
 def test_token_yoksa_401():
     app.dependency_overrides.clear()
     assert TestClient(app).post("/writing/submissions", json={"body": "Hello."}).status_code == 401
+
+
+def test_yazi_gorevin_seviyesine_gore_degerlendirilir(setup, monkeypatch):
+    state, client = setup
+    seen = []
+
+    def evaluate(text, level, *args):
+        seen.append(level)
+        return fake_evaluate(text, level, *args)
+
+    monkeypatch.setattr(writing, "evaluate_writing", evaluate)
+    state["db"] = make_db(task={"id": 7, "level": "A2", "instructions": "Write...",
+                                "min_words": 1, "max_words": 100})
+    data = client.post("/writing/submissions", json={"task_id": 7, "body": "I go home."}).json()
+    assert seen == ["A2"]
+    assert data["level"] == "A2"
+
+
+def test_ilk_yazidan_sonra_writing_seviyesi_kaydedilir(setup):
+    state, client = setup
+    data = client.post("/writing/submissions", json={"body": "Yesterday I go home."}).json()
+    assert state["db"].ran("insert into user_skill_levels") == 1
+    assert data["level_change"] is None
+    assert data["level_progress"]["needed"] == 5

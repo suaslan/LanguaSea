@@ -34,8 +34,11 @@ def get_weekly_progress(user_id=Depends(get_current_user_id), db=Depends(get_db)
         "select "
         f"(select count(*) from writing_submissions where user_id = %s and (created_at {LOCAL_DAY} >= %s) as writings, "
         f"(select count(*) from vocabulary_reviews where user_id = %s and (reviewed_at {LOCAL_DAY} >= %s) as vocabulary_reviews, "
-        f"(select count(*) from practice_responses where user_id = %s and (created_at {LOCAL_DAY} >= %s) as practice_answers",
-        (user_id, week_start, user_id, week_start, user_id, week_start),
+        "(select count(*) from practice_responses r join questions q on q.id = r.question_id "
+        f" where r.user_id = %s and q.skill = 'grammar' and (r.created_at {LOCAL_DAY} >= %s) as practice_answers, "
+        "(select count(*) from practice_responses r join questions q on q.id = r.question_id "
+        f" where r.user_id = %s and q.skill = 'reading' and (r.created_at {LOCAL_DAY} >= %s) as reading_answers",
+        (user_id, week_start) * 4,
     ).fetchone()
 
     totals = db.execute(

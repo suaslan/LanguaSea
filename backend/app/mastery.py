@@ -1,23 +1,31 @@
 from app.learning import INITIAL_MASTERY, update_mastery
 
 
-def record_topic_result(db, user_id, skill, topic, result):
-    row = db.execute(
-        "select mastery from user_topic_mastery "
-        "where user_id = %s and skill = %s and topic = %s",
-        (user_id, skill, topic),
-    ).fetchone()
-    old_mastery = float(row["mastery"]) if row else INITIAL_MASTERY
+def record_topic_results(db, user_id, skill, results):
+    # results: [(konu, 1 ya da 0), ...]. Hepsi tek okuma ve tek yazma sorgusuyla kaydedilir.
+    if not results:
+        return
 
-    new_mastery = update_mastery(old_mastery, result)
+    topics = list(dict.fromkeys(topic for topic, _ in results))
+    rows = db.execute(
+        "select topic, mastery from user_topic_mastery "
+        "where user_id = %s and skill = %s and topic = any(%s)",
+        (user_id, skill, topics),
+    ).fetchall()
+    mastery = {topic: INITIAL_MASTERY for topic in topics}
+    mastery.update({row["topic"]: float(row["mastery"]) for row in rows})
+    counts = {topic: 0 for topic in topics}
+
+    for topic, result in results:
+        mastery[topic] = update_mastery(mastery[topic], result)
+        counts[topic] += 1
 
     db.execute(
         "insert into user_topic_mastery (user_id, skill, topic, mastery, observations) "
-        "values (%s, %s, %s, %s, 1) "
+        "select %s, %s, * from unnest(%s::text[], %s::numeric[], %s::integer[]) "
         "on conflict (user_id, skill, topic) do update set "
         "mastery = excluded.mastery, "
-        "observations = user_topic_mastery.observations + 1, "
+        "observations = user_topic_mastery.observations + excluded.observations, "
         "updated_at = now()",
-        (user_id, skill, topic, new_mastery),
+        (user_id, skill, topics, [mastery[t] for t in topics], [counts[t] for t in topics]),
     )
-    return new_mastery

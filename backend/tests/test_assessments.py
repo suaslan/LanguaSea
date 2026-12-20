@@ -75,3 +75,63 @@ def test_sonuc_oncelikli_gelisim_alanlarini_icerir():
     focus = response.json()["focus"]
     assert focus["skills"] == ["reading"]
     assert focus["weak_topics"] == ["past simple", "verb be"]
+
+
+def test_alistirma_sorulari_test_sonucunu_etkilemez():
+    # Kullanıcı grammar'da A1 ve A2 sorularının hepsini doğru cevapladı.
+    placement = [
+        {"skill": "grammar", "level": level, "is_correct": level in ("A1", "A2")}
+        for level in ["A1", "A2", "B1", "B2", "C1", "C2"]
+        for _ in range(3)
+    ]
+    # Grammar Coach alıştırmaları testte sorulmaz; karışırlarsa yanlış sayılırlar.
+    practice = [
+        {"skill": "grammar", "level": level, "is_correct": False}
+        for level in ["A1", "A2", "B1", "B2", "C1", "C2"]
+        for _ in range(9)
+    ]
+    db = FakeDb([
+        ("from assessment_sessions", [
+            {"id": 1, "status": "in_progress", "started_at": None, "finished_at": None},
+        ]),
+        ("purpose = 'placement'", placement),
+        ("left join assessment_responses", placement + practice),
+    ])
+
+    def fake_db():
+        yield db
+
+    app.dependency_overrides[get_db] = fake_db
+    app.dependency_overrides[get_current_user_id] = lambda: "test-kullanici"
+    try:
+        response = TestClient(app).post("/assessments/1/finish")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    grammar = next(r for r in response.json()["results"] if r["skill"] == "grammar")
+    assert grammar["total_count"] == 18
+    assert grammar["correct_count"] == 6
+    assert grammar["estimated_level"] == "A2"
+
+
+def test_yeterli_gozlem_yoksa_testte_yanlis_yapilan_konular_onerilir():
+    db = FakeDb([
+        ("from assessment_sessions", [
+            {"id": 1, "status": "completed", "started_at": None, "finished_at": None},
+        ]),
+        ("from user_topic_mastery", [{"topic": "verb be", "mastery": 0.4, "observations": 1}]),
+        ("not r.is_correct", [{"topic": t} for t in
+                              ("verb be", "past simple", "comparatives", "inversion")]),
+    ])
+
+    def fake_db():
+        yield db
+
+    app.dependency_overrides[get_db] = fake_db
+    app.dependency_overrides[get_current_user_id] = lambda: "test-kullanici"
+    try:
+        focus = TestClient(app).get("/assessments/1/result").json()["focus"]
+    finally:
+        app.dependency_overrides.clear()
+    assert focus["weak_topics"] == ["verb be", "past simple", "comparatives"]
