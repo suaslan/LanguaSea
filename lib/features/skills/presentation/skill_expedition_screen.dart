@@ -208,6 +208,12 @@ class SkillExpeditionScreen extends StatelessWidget {
                 icon: Icons.edit_note_rounded,
                 path: AppRoutes.writing,
               ),
+            if (skill == Skill.reading)
+              const _PracticeButton(
+                label: 'Okuma alıştırmasını aç',
+                icon: Icons.menu_book_rounded,
+                path: AppRoutes.reading,
+              ),
             if (skill == Skill.vocabulary)
               const _PracticeButton(
                 label: 'Kelime çalışmasını aç',
@@ -283,13 +289,14 @@ class _TopicMasteryCard extends StatelessWidget {
 
   final Map<String, dynamic> item;
 
-  // Konunun alıştırma sayfası; Reading'in ekranı henüz olmadığı için kartı tıklanmaz.
+  // Konunun alıştırma sayfası.
   String? get _practicePath => switch (item['skill']) {
     'grammar' => Uri(
       path: AppRoutes.grammarCoach,
       queryParameters: {'topic': '${item['topic']}'},
     ).toString(),
     'vocabulary' => AppRoutes.vocabulary,
+    'reading' => AppRoutes.reading,
     _ => null,
   };
 

@@ -64,6 +64,7 @@ void main() {
         ),
         GoRoute(path: '/grammar-coach', builder: page),
         GoRoute(path: '/vocabulary', builder: page),
+        GoRoute(path: '/reading', builder: page),
       ],
     );
     addTearDown(router.dispose);
@@ -101,10 +102,10 @@ void main() {
     );
   });
 
-  testWidgets('reading topic is not tappable until its screen exists', (
-    tester,
-  ) async {
-    expect(await openedTopicPage(tester, Skill.reading, 'detail'), isNull);
-    expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+  testWidgets('reading topic opens the reading page', (tester) async {
+    expect(
+      await openedTopicPage(tester, Skill.reading, 'detail'),
+      '/reading|null',
+    );
   });
 }

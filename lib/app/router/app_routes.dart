@@ -18,6 +18,7 @@ class AppRoutes {
   static const String assessmentQuestions = '/assessment/questions/:sessionId';
   static const String writing = '/writing';
   static const String grammarCoach = '/grammar-coach';
+  static const String reading = '/reading';
   static const String writingTask = '/writing/tasks/:taskId';
   static const String writingSubmission = '/writing/submissions/:submissionId';
   static const String writingGrammarRule =
