@@ -67,14 +67,13 @@ class _GrammarCoachScreenState extends ConsumerState<GrammarCoachScreen> {
             children: [
               _header(),
               const SizedBox(height: 24),
-              if (topic != null)
-                GrammarFocusCard(
-                  topic: topic,
-                  mastery: enoughMastery ? coach.mastery!.mastery : null,
-                  topics: coach.topics,
-                  selectedTopic: _selectedTopic,
-                  onTopicChanged: _changeTopic,
-                ),
+              GrammarFocusCard(
+                topic: topic,
+                mastery: enoughMastery ? coach.mastery!.mastery : null,
+                topics: coach.topics,
+                selectedTopic: _selectedTopic,
+                onTopicChanged: _changeTopic,
+              ),
               if (!coach.hasEnoughData || !enoughMastery) ...[
                 const SizedBox(height: 16),
                 GrammarInfoNotice(

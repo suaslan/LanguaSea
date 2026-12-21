@@ -38,12 +38,12 @@ class AppTheme {
         labelLarge: AppTypography.button,
       ),
 
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: AppColors.canvas,
         foregroundColor: AppColors.ink,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: AppTypography.titleSmall,
+        titleTextStyle: AppTypography.titleSmall.copyWith(color: AppColors.ink),
       ),
 
       elevatedButtonTheme: ElevatedButtonThemeData(

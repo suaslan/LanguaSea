@@ -14,7 +14,7 @@ class GrammarFocusCard extends StatelessWidget {
     required this.onTopicChanged,
   });
 
-  final String topic;
+  final String? topic;
   final double? mastery;
   final List<String> topics;
   final String? selectedTopic;
@@ -64,7 +64,7 @@ class GrammarFocusCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Text(topic, style: AppTypography.title),
+          Text(topic ?? 'Bir konu seç', style: AppTypography.title),
           const SizedBox(height: 13),
           Semantics(
             label: percent == null
@@ -73,7 +73,7 @@ class GrammarFocusCard extends StatelessWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(20),
               child: LinearProgressIndicator(
-                value: mastery?.clamp(0, 1),
+                value: mastery?.clamp(0, 1) ?? 0,
                 minHeight: 8,
                 backgroundColor: AppColors.track,
                 color: AppColors.accent,
