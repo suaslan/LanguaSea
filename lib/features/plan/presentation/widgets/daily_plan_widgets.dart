@@ -208,7 +208,7 @@ class DailyTaskCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 Text(
-                  '${task.doneCount} / ${task.target}',
+                  '${task.doneCount.clamp(0, task.target)} / ${task.target}',
                   style: AppTypography.caption.copyWith(
                     color: AppColors.inkMuted,
                   ),
@@ -217,7 +217,8 @@ class DailyTaskCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Semantics(
-              label: '${task.title}: ${task.doneCount} of ${task.target}',
+              label:
+                  '${task.title}: ${task.doneCount.clamp(0, task.target)} of ${task.target}',
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: TweenAnimationBuilder<double>(
@@ -526,22 +527,24 @@ class _SkeletonBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     height: height,
-    padding: const EdgeInsets.all(16),
+    padding: height < 80 ? EdgeInsets.zero : const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(18),
       border: Border.all(color: AppColors.border),
     ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        _line(125, 12),
-        _line(double.infinity, 17),
-        _line(185, 11),
-        _line(double.infinity, 8),
-      ],
-    ),
+    child: height < 80
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _line(125, 12),
+              _line(double.infinity, 17),
+              _line(185, 11),
+              _line(double.infinity, 8),
+            ],
+          ),
   );
 
   Widget _line(double width, double height) => Container(

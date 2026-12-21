@@ -238,7 +238,7 @@ class _VocabularyReviewScreenState
                 dimension: 16,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : Text(label, textAlign: TextAlign.center),
+            : FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
       );
 
   Widget _completeState(int count) => _state(

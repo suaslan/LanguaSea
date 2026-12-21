@@ -67,7 +67,10 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Test başlatılamadı: $e'),
+          content: const Text(
+            'Test başlatılamadı. Lütfen tekrar dene.',
+            style: TextStyle(color: Colors.white),
+          ),
           backgroundColor: Colors.red.shade800,
         ),
       );
