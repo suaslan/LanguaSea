@@ -2,6 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../plan/presentation/providers/daily_plan_provider.dart';
+import '../../progress/presentation/providers/progress_provider.dart';
+import '../../onboarding/data/profile_repository.dart';
+
 import '../../../app/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -232,6 +236,10 @@ class _GrammarCoachScreenState extends ConsumerState<GrammarCoachScreen> {
       final result = await ref
           .read(grammarRepositoryProvider)
           .submitPractice(answers);
+      if (!mounted) return;
+      ref.invalidate(myProfileProvider);
+      ref.invalidate(progressReportProvider);
+      ref.invalidate(dailyPlanProvider);
       if (!mounted) return;
       setState(() {
         _answers

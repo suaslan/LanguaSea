@@ -1,4 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../plan/presentation/providers/daily_plan_provider.dart';
+import '../../progress/presentation/providers/progress_provider.dart';
+import '../../onboarding/data/profile_repository.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -327,6 +332,9 @@ class _VocabularyReviewScreenState
       await ref.read(vocabularyRepositoryProvider).review(word.id, rating);
       ref.invalidate(vocabularyStatsProvider);
       if (!mounted) return;
+      ref.invalidate(myProfileProvider);
+      ref.invalidate(progressReportProvider);
+      ref.invalidate(dailyPlanProvider);
       setState(() {
         _index++;
         _revealed = false;

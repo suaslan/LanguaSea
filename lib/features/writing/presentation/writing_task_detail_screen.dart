@@ -1,6 +1,10 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+
+import '../../plan/presentation/providers/daily_plan_provider.dart';
+import '../../progress/presentation/providers/progress_provider.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -232,6 +236,9 @@ class _WritingTaskFormState extends ConsumerState<_WritingTaskForm> {
           .read(writingRepositoryProvider)
           .evaluateSubmission(_submissionId!);
       ref.invalidate(writingSubmissionProvider(_submissionId!));
+      ref.invalidate(myProfileProvider);
+      ref.invalidate(progressReportProvider);
+      ref.invalidate(dailyPlanProvider);
       ref.invalidate(writingSubmissionsProvider);
       if (mounted) {
         Navigator.of(context, rootNavigator: true).pop();
