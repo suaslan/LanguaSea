@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/network/friendly_error.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -78,7 +81,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = 'Kaydedilemedi. Bağlantını kontrol edip tekrar dene. ($error)';
+        _error = 'Kaydedilemedi. ${friendlyError(error)}';
         _isSaving = false;
       });
     }

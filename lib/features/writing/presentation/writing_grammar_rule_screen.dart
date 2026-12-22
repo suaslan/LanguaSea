@@ -109,8 +109,12 @@ class WritingGrammarRuleScreen extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Text(
                     isEnglish
-                        ? explanation['source'] == null ? '' : 'Source: ${explanation['source']}'
-                        : explanation['source'] == null ? '' : 'Kaynak: ${explanation['source']}',
+                        ? explanation['source'] == null
+                              ? ''
+                              : 'Source: ${explanation['source']}'
+                        : explanation['source'] == null
+                        ? ''
+                        : 'Kaynak: ${explanation['source']}',
                     style: const TextStyle(
                       color: WritingColors.secondaryText,
                       fontSize: 12,

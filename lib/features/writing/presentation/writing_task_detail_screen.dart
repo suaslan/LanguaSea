@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/network/friendly_error.dart';
+
 import '../../plan/presentation/providers/daily_plan_provider.dart';
 import '../../progress/presentation/providers/progress_provider.dart';
 
@@ -133,7 +135,7 @@ class _WritingTaskFormState extends ConsumerState<_WritingTaskForm> {
       ref.invalidate(writingSubmissionsProvider);
       if (mounted) _showMessage('Taslak kaydedildi.');
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = friendlyError(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -251,7 +253,7 @@ class _WritingTaskFormState extends ConsumerState<_WritingTaskForm> {
           Navigator.of(context, rootNavigator: true).pop();
           evaluationDialogOpen = false;
         }
-        setState(() => _error = error.toString());
+        setState(() => _error = friendlyError(error));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

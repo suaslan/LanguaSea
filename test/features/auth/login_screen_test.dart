@@ -131,7 +131,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
 
-        expect(find.text('Invalid login credentials'), findsOneWidget);
+        expect(find.text('E-posta veya şifre hatalı.'), findsOneWidget);
         expect(FakeSupabaseAuth.requests, hasLength(1));
         expect(FakeSupabaseAuth.requests.single.url.path, '/auth/v1/token');
         expect(

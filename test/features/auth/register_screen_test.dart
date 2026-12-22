@@ -209,7 +209,7 @@ void main() {
       await acceptTerms(tester);
       await submit(tester);
 
-      expect(find.text('User already registered'), findsOneWidget);
+      expect(find.text('Bu e-posta ile zaten bir hesap var.'), findsOneWidget);
       expect(FakeSupabaseAuth.requests.single.url.path, '/auth/v1/signup');
     });
   });

@@ -350,7 +350,7 @@ void main() {
 
       await _approveConsentIfShown(tester);
       expect(
-        find.textContaining('Temporary evaluation failure'),
+        find.textContaining('Bir sorun oluştu. Lütfen tekrar dene.'),
         findsOneWidget,
       );
       expect(

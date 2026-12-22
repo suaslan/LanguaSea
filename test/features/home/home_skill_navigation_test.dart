@@ -71,6 +71,7 @@ void main() {
                   'topic': 'Past simple',
                   'mastery': 0.6,
                   'observations': 3,
+                  'enough_data': true,
                 },
               ],
             ),
@@ -147,6 +148,7 @@ void main() {
                   'topic': 'Sentence composition',
                   'mastery': 0.6,
                   'observations': 3,
+                  'enough_data': true,
                 },
               ],
             ),
@@ -255,6 +257,7 @@ void main() {
                   'topic': 'Sentence composition',
                   'mastery': 0.6,
                   'observations': 3,
+                  'enough_data': true,
                 },
               ],
             ),
@@ -269,7 +272,7 @@ void main() {
     expect(find.text('318'), findsNothing);
     expect(find.textContaining('% tamamlandÄ±'), findsNothing);
     expect(find.text('Sentence composition'), findsOneWidget);
-    expect(find.text('0.6'), findsOneWidget);
+    expect(find.text('%60'), findsOneWidget);
 
     await tester.tap(find.text('Writing görevlerini aç'));
     await tester.pumpAndSettle();

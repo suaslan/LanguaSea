@@ -300,7 +300,9 @@ class _TopicMasteryList extends StatelessWidget {
                 ),
               ),
               Text(
-                item['mastery']?.toString() ?? '—',
+                item['enough_data'] == true && item['mastery'] is num
+                    ? '%${((item['mastery'] as num) * 100).round()}'
+                    : 'Henüz yeterli veri yok',
                 style: const TextStyle(
                   color: _accent,
                   fontWeight: FontWeight.w700,

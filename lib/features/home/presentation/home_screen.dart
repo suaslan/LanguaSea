@@ -836,7 +836,9 @@ class _TopicRecommendations extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        item['mastery']?.toString() ?? '—',
+                        item['enough_data'] == true && item['mastery'] is num
+                            ? '%${((item['mastery'] as num) * 100).round()}'
+                            : 'Henüz yeterli veri yok',
                         style: const TextStyle(
                           color: HomeScreen.accent,
                           fontWeight: FontWeight.w700,
