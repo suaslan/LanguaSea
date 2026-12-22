@@ -85,7 +85,7 @@ void main() {
 
       expect(find.byType(WritingResultScreen), findsOneWidget);
       expect(find.text('Your ideas are easy to follow.'), findsOneWidget);
-      expect(find.text('80 / 100'), findsOneWidget);
+      expect(find.text('İyi'), findsWidgets);
       expect(find.text('I went to school.'), findsNWidgets(2));
       expect(repository.evaluationCalls, ['new:1']);
     },

@@ -134,6 +134,20 @@ class SkillDetailScreen extends StatelessWidget {
               ),
 
               const SizedBox(height: 32),
+              if (skill == Skill.listening || skill == Skill.speaking)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 18),
+                  child: Center(
+                    child: Text(
+                      'Yakında',
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
 
               Container(
                 width: double.infinity,

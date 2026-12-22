@@ -109,8 +109,8 @@ class WritingGrammarRuleScreen extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Text(
                     isEnglish
-                        ? 'The catalog does not specify the language of this explanation.'
-                        : 'Katalogdaki açıklamanın dili belirtilmemiş.',
+                        ? explanation['source'] == null ? '' : 'Source: ${explanation['source']}'
+                        : explanation['source'] == null ? '' : 'Kaynak: ${explanation['source']}',
                     style: const TextStyle(
                       color: WritingColors.secondaryText,
                       fontSize: 12,

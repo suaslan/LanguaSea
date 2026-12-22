@@ -202,6 +202,15 @@ class SkillExpeditionScreen extends StatelessWidget {
               const _NoTopicData()
             else
               for (final item in topicMasteries) _TopicMasteryCard(item: item),
+            if (skill == Skill.listening || skill == Skill.speaking)
+              const Padding(
+                padding: EdgeInsets.only(top: 20),
+                child: Text(
+                  'Alıştırmalar yakında',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: SkillDetailScreen.accent),
+                ),
+              ),
             if (skill == Skill.writing)
               const _PracticeButton(
                 label: 'Writing görevlerini aç',
