@@ -1,6 +1,9 @@
 import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/widgets/logo_mark.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -246,11 +249,7 @@ class _HomeDashboard extends ConsumerWidget {
               color: HomeScreen.accent.withValues(alpha: 0.18),
             ),
           ),
-          child: const Icon(
-            Icons.waves_rounded,
-            color: HomeScreen.accent,
-            size: 28,
-          ),
+          child: const LogoMark(size: 34),
         ),
         const SizedBox(width: 12),
         const Column(

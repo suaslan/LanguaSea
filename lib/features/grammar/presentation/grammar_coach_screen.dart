@@ -145,7 +145,7 @@ class _GrammarCoachScreenState extends ConsumerState<GrammarCoachScreen> {
               Text('Grammar Coach', style: AppTypography.title),
               SizedBox(height: 4),
               Text(
-                "Let's strengthen your grammar.",
+                'Dil bilgini birlikte güçlendirelim.',
                 style: AppTypography.secondary,
               ),
             ],

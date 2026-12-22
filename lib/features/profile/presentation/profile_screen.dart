@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/logo_mark.dart';
+
 import '../../../core/network/friendly_error.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -359,7 +361,7 @@ class ProfileScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const Icon(Icons.waves_rounded, color: _accent, size: 26),
+          const LogoMark(size: 32),
         ],
       ),
     );
