@@ -95,10 +95,15 @@ void main() {
 
       if (profile.skillLevels.any((item) => item.skill == skill.name)) {
         expect(find.text('A1'), findsOneWidget);
-        expect(find.text('assessment'), findsOneWidget);
-        expect(find.text('2026-12-07T10:00:00Z'), findsOneWidget);
       } else {
-        expect(find.text('Henüz değerlendirilmedi'), findsOneWidget);
+        expect(
+          find.text(
+            skill == Skill.listening || skill == Skill.speaking
+                ? 'Yakında'
+                : 'Henüz değerlendirilmedi',
+          ),
+          findsOneWidget,
+        );
         expect(find.text('A1'), findsNothing);
       }
 

@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/app_routes.dart';
 import '../../onboarding/data/profile_repository.dart';
 import '../../progress/presentation/providers/progress_provider.dart';
+import '../../vocabulary/data/vocabulary_word.dart';
+import '../../vocabulary/presentation/providers/vocabulary_provider.dart';
 import '../domain/skill_level.dart';
 import 'skill_detail_screen.dart';
 
@@ -65,17 +67,20 @@ class _SkillExpeditionData extends ConsumerWidget {
       loading: () => SkillExpeditionScreen(
         skill: skill,
         level: level,
+        extra: skill == Skill.vocabulary ? _VocabularyMap(level: level) : null,
         loadingTopics: true,
       ),
       error: (error, stack) => SkillExpeditionScreen(
         skill: skill,
         level: level,
+        extra: skill == Skill.vocabulary ? _VocabularyMap(level: level) : null,
         topicError: true,
         onRetry: () => ref.invalidate(progressReportProvider),
       ),
       data: (report) => SkillExpeditionScreen(
         skill: skill,
         level: level,
+        extra: skill == Skill.vocabulary ? _VocabularyMap(level: level) : null,
         topicMasteries: report.topicMasteries
             .where(
               (item) => item['skill']?.toString().toLowerCase() == skill.name,
@@ -95,8 +100,10 @@ class SkillExpeditionScreen extends StatelessWidget {
     this.loadingTopics = false,
     this.topicError = false,
     this.onRetry,
+    this.extra,
   });
 
+  final Widget? extra;
   final Skill skill;
   final String? level;
   final List<Map<String, dynamic>> topicMasteries;
@@ -169,15 +176,18 @@ class SkillExpeditionScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            const Text(
-              'Dalış rotası',
-              style: TextStyle(
-                color: SkillDetailScreen.primaryText,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
+            if (extra != null) ...[extra!, const SizedBox(height: 24)],
+            if (skill != Skill.vocabulary || topicMasteries.isNotEmpty) ...[
+              const Text(
+                'Dalış rotası',
+                style: TextStyle(
+                  color: SkillDetailScreen.primaryText,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
+              const SizedBox(height: 12),
+            ],
             if (loadingTopics)
               const Center(
                 child: CircularProgressIndicator(
@@ -199,7 +209,9 @@ class SkillExpeditionScreen extends StatelessWidget {
                 ],
               )
             else if (topicMasteries.isEmpty)
-              const _NoTopicData()
+              skill == Skill.vocabulary
+                  ? const SizedBox.shrink()
+                  : const _NoTopicData()
             else
               for (final item in topicMasteries) _TopicMasteryCard(item: item),
             if (skill == Skill.listening || skill == Skill.speaking)
@@ -371,4 +383,143 @@ class _TopicMasteryCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _VocabularyMap extends ConsumerWidget {
+  const _VocabularyMap({this.level});
+
+  final String? level;
+
+  static const _levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  static const _title = TextStyle(
+    color: SkillDetailScreen.primaryText,
+    fontSize: 20,
+    fontWeight: FontWeight.w800,
+  );
+  static const _body = TextStyle(
+    color: SkillDetailScreen.secondaryText,
+    height: 1.5,
+  );
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final words = ref.watch(vocabularyPoolProvider(null)).value;
+    final stats = ref.watch(vocabularyStatsProvider).value;
+    if (words == null || words.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Kelime haritası', style: _title),
+        const SizedBox(height: 8),
+        const Text(
+          "Kelimeler seviyelerine göre A1'den C2'ye ayrılır. Yeni kelimeler "
+          'senin seviyenden ve bir üst seviyeden gelir; seçtiğin hedeflere '
+          'uyan kelimeler öne alınır.',
+          style: _body,
+        ),
+        const SizedBox(height: 14),
+        for (final item in _levels)
+          if (words.any((word) => word.cefrLevel == item))
+            _levelRow(item, words),
+        const Text(
+          'Çubuklar, her seviyede çalışmaya başladığın kelimeleri gösterir.',
+          style: TextStyle(
+            color: SkillDetailScreen.secondaryText,
+            fontSize: 12,
+          ),
+        ),
+        if (stats != null) ...[
+          const SizedBox(height: 22),
+          const Text('Kelime durumun', style: _title),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _stat('Yeni', stats.newWords),
+              _stat('Öğreniyor', stats.learning),
+              _stat('Pekişti', stats.strengthened),
+              _stat('Tekrar gerek', stats.reviewNeeded),
+            ],
+          ),
+          if (stats.due > 0) ...[
+            const SizedBox(height: 10),
+            Text(
+              'Bugün tekrar edilecek ${stats.due} kelime var.',
+              style: _body,
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+
+  Widget _levelRow(String item, List<VocabularyWord> words) {
+    final inLevel = words.where((word) => word.cefrLevel == item).toList();
+    final started = inLevel.where((word) => word.savedStatus != null).length;
+    final current = level?.toUpperCase() == item;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 36,
+            child: Text(
+              item,
+              style: TextStyle(
+                color: current
+                    ? SkillDetailScreen.accent
+                    : SkillDetailScreen.primaryText,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          Expanded(
+            child: LinearProgressIndicator(
+              value: started / inLevel.length,
+              minHeight: 8,
+              borderRadius: BorderRadius.circular(8),
+              backgroundColor: SkillDetailScreen.surface,
+              color: SkillDetailScreen.accent,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            '$started / ${inLevel.length}',
+            style: const TextStyle(
+              color: SkillDetailScreen.secondaryText,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _stat(String label, int value) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    decoration: BoxDecoration(
+      color: SkillDetailScreen.surface,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Column(
+      children: [
+        Text(
+          '$value',
+          style: const TextStyle(
+            color: SkillDetailScreen.accent,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        Text(
+          label,
+          style: const TextStyle(
+            color: SkillDetailScreen.secondaryText,
+            fontSize: 12,
+          ),
+        ),
+      ],
+    ),
+  );
 }
