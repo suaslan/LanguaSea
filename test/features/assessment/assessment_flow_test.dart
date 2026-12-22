@@ -11,6 +11,43 @@ import 'package:frontend/features/onboarding/data/profile.dart';
 import 'package:frontend/features/onboarding/data/profile_repository.dart';
 
 void main() {
+  testWidgets('saves answers immediately and retries a failed save on finish', (
+    tester,
+  ) async {
+    final profileRepository = FakeProfileRepository();
+    final repository = FakeAssessmentRepository(profileRepository);
+    final router = _questionsRouter(repository);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [assessmentRepositoryProvider.overrideWithValue(repository)],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Option A'));
+    await tester.pumpAndSettle();
+    expect(repository.savedAnswers, hasLength(1));
+    expect(repository.savedAnswers.single.single['selected_option'], 0);
+
+    repository.failNextSave = true;
+    await tester.tap(find.text('Option B'));
+    await tester.pumpAndSettle();
+    expect(repository.savedAnswers, hasLength(2));
+    expect(repository.savedAnswers.last.single['selected_option'], 1);
+
+    await tester.tap(find.text('Testi tamamla'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Testi bitir'));
+    await tester.pumpAndSettle();
+
+    expect(repository.savedAnswers, hasLength(3));
+    expect(repository.savedAnswers.last.single['selected_option'], 1);
+    expect(repository.finishCalls, 1);
+  });
+
   testWidgets(
     'assessment results navigate to home without leaving quiz routes',
     (tester) async {
@@ -123,6 +160,8 @@ class FakeAssessmentRepository implements AssessmentRepository {
   final FakeProfileRepository profileRepository;
   int finishCalls = 0;
   int resultCalls = 0;
+  bool failNextSave = false;
+  final List<List<Map<String, dynamic>>> savedAnswers = [];
 
   @override
   Future<Map<String, dynamic>> startAssessment() async => {
@@ -148,7 +187,14 @@ class FakeAssessmentRepository implements AssessmentRepository {
   Future<Map<String, dynamic>> saveAnswers(
     String sessionId,
     List<Map<String, dynamic>> answers,
-  ) async => {'session_id': sessionId, 'saved': answers.length};
+  ) async {
+    savedAnswers.add(answers);
+    if (failNextSave) {
+      failNextSave = false;
+      throw Exception('temporary save failure');
+    }
+    return {'session_id': sessionId, 'saved': answers.length};
+  }
 
   @override
   Future<Map<String, dynamic>> finishAssessment(String sessionId) async {
@@ -185,3 +231,20 @@ class FakeAssessmentRepository implements AssessmentRepository {
     };
   }
 }
+
+GoRouter _questionsRouter(FakeAssessmentRepository repository) => GoRouter(
+  initialLocation: '/assessment/questions/session-1',
+  routes: [
+    GoRoute(
+      path: '/assessment/questions/:sessionId',
+      builder: (context, state) => AssessmentQuestionsScreen(
+        sessionId: state.pathParameters['sessionId']!,
+      ),
+    ),
+    GoRoute(
+      path: '/assessment-result',
+      builder: (context, state) =>
+          AssessmentResultScreen(result: state.extra! as Map<String, dynamic>),
+    ),
+  ],
+);
