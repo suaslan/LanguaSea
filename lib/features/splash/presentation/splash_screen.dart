@@ -232,16 +232,19 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                         ),
                       ),
                       const SizedBox(height: 16),
-                      FadeTransition(
-                        opacity: _wordmarkOpacity,
-                        child: const Text(
-                          'LanguaSea',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontFamily: 'BricolageGrotesque',
-                            fontSize: 40,
-                            fontWeight: FontWeight.w600,
+                      Transform.translate(
+                        offset: Offset(0, -logoSize * 0.24),
+                        child: FadeTransition(
+                          opacity: _wordmarkOpacity,
+                          child: const Text(
+                            'LanguaSea',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontFamily: 'BricolageGrotesque',
+                              fontSize: 40,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
