@@ -2,6 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../plan/presentation/providers/daily_plan_provider.dart';
+import '../../progress/presentation/providers/progress_provider.dart';
+import '../../onboarding/data/profile_repository.dart';
+
 import '../../../app/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
@@ -67,14 +71,13 @@ class _GrammarCoachScreenState extends ConsumerState<GrammarCoachScreen> {
             children: [
               _header(),
               const SizedBox(height: 24),
-              if (topic != null)
-                GrammarFocusCard(
-                  topic: topic,
-                  mastery: enoughMastery ? coach.mastery!.mastery : null,
-                  topics: coach.topics,
-                  selectedTopic: _selectedTopic,
-                  onTopicChanged: _changeTopic,
-                ),
+              GrammarFocusCard(
+                topic: topic,
+                mastery: enoughMastery ? coach.mastery!.mastery : null,
+                topics: coach.topics,
+                selectedTopic: _selectedTopic,
+                onTopicChanged: _changeTopic,
+              ),
               if (!coach.hasEnoughData || !enoughMastery) ...[
                 const SizedBox(height: 16),
                 GrammarInfoNotice(
@@ -142,7 +145,7 @@ class _GrammarCoachScreenState extends ConsumerState<GrammarCoachScreen> {
               Text('Grammar Coach', style: AppTypography.title),
               SizedBox(height: 4),
               Text(
-                "Let's strengthen your grammar.",
+                'Dil bilgini birlikte güçlendirelim.',
                 style: AppTypography.secondary,
               ),
             ],
@@ -233,6 +236,10 @@ class _GrammarCoachScreenState extends ConsumerState<GrammarCoachScreen> {
       final result = await ref
           .read(grammarRepositoryProvider)
           .submitPractice(answers);
+      if (!mounted) return;
+      ref.invalidate(myProfileProvider);
+      ref.invalidate(progressReportProvider);
+      ref.invalidate(dailyPlanProvider);
       if (!mounted) return;
       setState(() {
         _answers

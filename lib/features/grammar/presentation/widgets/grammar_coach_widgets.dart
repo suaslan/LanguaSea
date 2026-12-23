@@ -14,7 +14,7 @@ class GrammarFocusCard extends StatelessWidget {
     required this.onTopicChanged,
   });
 
-  final String topic;
+  final String? topic;
   final double? mastery;
   final List<String> topics;
   final String? selectedTopic;
@@ -45,7 +45,7 @@ class GrammarFocusCard extends StatelessWidget {
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
-                  'FOCUS AREA',
+                  'ODAK ALANI',
                   style: TextStyle(
                     color: AppColors.accent,
                     fontSize: 12,
@@ -64,7 +64,7 @@ class GrammarFocusCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Text(topic, style: AppTypography.title),
+          Text(topic ?? 'Bir konu seç', style: AppTypography.title),
           const SizedBox(height: 13),
           Semantics(
             label: percent == null
@@ -73,7 +73,7 @@ class GrammarFocusCard extends StatelessWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(20),
               child: LinearProgressIndicator(
-                value: mastery?.clamp(0, 1),
+                value: mastery?.clamp(0, 1) ?? 0,
                 minHeight: 8,
                 backgroundColor: AppColors.track,
                 color: AppColors.accent,
@@ -130,8 +130,8 @@ class GrammarExplanationCard extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       const GrammarSectionHeading(
-        eyebrow: 'THE RULE',
-        title: 'Understand the pattern',
+        eyebrow: 'KURAL',
+        title: 'Kalıbı anla',
         icon: Icons.auto_stories_rounded,
       ),
       const SizedBox(height: 13),
@@ -176,7 +176,7 @@ class GrammarExplanationCard extends StatelessWidget {
                         ),
                         SizedBox(width: 7),
                         Text(
-                          'COMMON MISTAKE',
+                          'SIK YAPILAN HATA',
                           style: TextStyle(
                             color: AppColors.error,
                             fontWeight: FontWeight.w700,
@@ -239,8 +239,8 @@ class GrammarPracticeCard extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       GrammarSectionHeading(
-        eyebrow: 'PRACTICE',
-        title: 'Apply what you know',
+        eyebrow: 'ALIŞTIRMA',
+        title: 'Bildiklerini uygula',
         icon: Icons.edit_note_rounded,
         trailing: '$questionNumber/$questionCount',
       ),
@@ -274,7 +274,7 @@ class GrammarPracticeCard extends StatelessWidget {
               const SizedBox(height: 8),
             ],
             _AnswerOption(
-              text: "I don't know",
+              text: "Bilmiyorum",
               selected: isUnknown,
               isUnknown: true,
               onTap: busy ? null : onUnknownSelected,
@@ -360,8 +360,8 @@ class GrammarResultsCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const GrammarSectionHeading(
-          eyebrow: 'EXPEDITION COMPLETE',
-          title: 'Your practice results',
+          eyebrow: 'ALIŞTIRMA TAMAMLANDI',
+          title: 'Alıştırma sonuçların',
           icon: Icons.task_alt_rounded,
         ),
         const SizedBox(height: 13),
@@ -380,7 +380,7 @@ class GrammarResultsCard extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               Text(
-                'correct answers',
+                'doğru yanıt',
                 style: AppTypography.secondary.copyWith(
                   color: AppColors.inkMuted,
                 ),
@@ -457,8 +457,8 @@ class GrammarSuggestedTaskCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const GrammarSectionHeading(
-              eyebrow: 'SUGGESTED TASK',
-              title: 'Take it into your writing',
+              eyebrow: 'ÖNERİLEN GÖREV',
+              title: 'Bunu yazına taşı',
               icon: Icons.edit_note_rounded,
             ),
             const SizedBox(height: 14),
@@ -468,7 +468,7 @@ class GrammarSuggestedTaskCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              '${task.level}  ·  ${task.minWords}–${task.maxWords} words',
+              '${task.level}  ·  ${task.minWords}–${task.maxWords} kelime',
               style: AppTypography.secondary.copyWith(
                 color: AppColors.inkMuted,
               ),
@@ -477,7 +477,7 @@ class GrammarSuggestedTaskCard extends StatelessWidget {
             const Row(
               children: [
                 Text(
-                  'Open writing task',
+                  'Yazma görevini aç',
                   style: TextStyle(
                     color: AppColors.accent,
                     fontWeight: FontWeight.w700,
@@ -671,7 +671,7 @@ class _QuestionFeedback extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Question $number',
+                  'Soru $number',
                   style: AppTypography.fieldLabel.copyWith(color: color),
                 ),
               ),

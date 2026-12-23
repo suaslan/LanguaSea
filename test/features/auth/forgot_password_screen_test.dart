@@ -141,7 +141,10 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
 
-        expect(find.text('Recovery is unavailable'), findsOneWidget);
+        expect(
+          find.text('İşlem tamamlanamadı. Lütfen tekrar dene.'),
+          findsOneWidget,
+        );
         expect(FakeSupabaseAuth.requests.single.url.path, '/auth/v1/recover');
       },
     );

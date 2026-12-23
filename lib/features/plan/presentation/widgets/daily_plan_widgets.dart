@@ -60,7 +60,7 @@ class DailyGoalCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'explored',
+                    'keşfedildi',
                     style: AppTypography.caption.copyWith(
                       color: AppColors.inkMuted,
                       fontSize: 10,
@@ -77,7 +77,7 @@ class DailyGoalCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'DAILY LEARNING GOAL',
+                'GÜNLÜK ÖĞRENME HEDEFİ',
                 style: TextStyle(
                   color: AppColors.accent,
                   fontSize: 11,
@@ -86,17 +86,17 @@ class DailyGoalCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 7),
-              Text('$dailyMinutes min / day', style: AppTypography.titleSmall),
+              Text('$dailyMinutes dk / gün', style: AppTypography.titleSmall),
               const SizedBox(height: 4),
               Text(
-                '$plannedMinutes min planned',
+                '$plannedMinutes dk planlandı',
                 style: AppTypography.secondary.copyWith(
                   color: AppColors.inkMuted,
                 ),
               ),
               const SizedBox(height: 7),
               Text(
-                '$completedCount of $taskCount missions completed',
+                '$taskCount görevin $completedCount tanesi tamamlandı',
                 style: AppTypography.caption.copyWith(
                   color: AppColors.inkMuted,
                 ),
@@ -201,14 +201,14 @@ class DailyTaskCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 5),
                 Text(
-                  '${task.minutes} min',
+                  '${task.minutes} dk',
                   style: AppTypography.caption.copyWith(
                     color: AppColors.inkMuted,
                   ),
                 ),
                 const Spacer(),
                 Text(
-                  '${task.doneCount} / ${task.target}',
+                  '${task.doneCount.clamp(0, task.target)} / ${task.target}',
                   style: AppTypography.caption.copyWith(
                     color: AppColors.inkMuted,
                   ),
@@ -217,7 +217,8 @@ class DailyTaskCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Semantics(
-              label: '${task.title}: ${task.doneCount} of ${task.target}',
+              label:
+                  '${task.title}: ${task.doneCount.clamp(0, task.target)} / ${task.target}',
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: TweenAnimationBuilder<double>(
@@ -242,7 +243,7 @@ class DailyTaskCard extends StatelessWidget {
                   ? OutlinedButton.icon(
                       onPressed: onOpen,
                       icon: const Icon(Icons.replay_rounded, size: 18),
-                      label: const Text('Review mission'),
+                      label: const Text('Görevi tekrarla'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.accent,
                         side: BorderSide(
@@ -254,7 +255,7 @@ class DailyTaskCard extends StatelessWidget {
                   : FilledButton.icon(
                       onPressed: onOpen,
                       icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                      label: const Text('Continue mission'),
+                      label: const Text('Göreve devam et'),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.surfaceLight,
                         foregroundColor: AppColors.ink,
@@ -346,7 +347,7 @@ class DailyPlanRemaining extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${tasks.length} ${tasks.length == 1 ? 'mission' : 'missions'} left to explore',
+                '${tasks.length} görev keşfedilmeyi bekliyor',
                 style: AppTypography.titleSmall,
               ),
               const SizedBox(height: 5),
@@ -389,10 +390,10 @@ class DailyPlanComplete extends StatelessWidget {
         children: [
           Icon(Icons.sailing_rounded, color: AppColors.accent, size: 33),
           SizedBox(height: 9),
-          Text('Journey complete', style: AppTypography.titleSmall),
+          Text('Yolculuk tamamlandı', style: AppTypography.titleSmall),
           SizedBox(height: 4),
           Text(
-            'You explored every mission in today’s plan.',
+            'Bugünkü planındaki tüm görevleri keşfettin.',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: AppColors.inkMuted,
@@ -412,8 +413,8 @@ class DailyPlanEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _NoticeCard(
     icon: Icons.explore_outlined,
-    title: 'No missions planned yet',
-    message: 'There are no learning tasks in your plan today.',
+    title: 'Henüz planlanmış görev yok',
+    message: 'Bugün planında öğrenme görevi yok.',
   );
 }
 
@@ -432,13 +433,13 @@ class DailyPlanError extends StatelessWidget {
           const Icon(Icons.waves_rounded, size: 40, color: AppColors.accent),
           const SizedBox(height: 13),
           Text(
-            'Daily plan unavailable',
+            'Günlük plan yüklenemedi',
             style: AppTypography.title,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 7),
           Text(
-            'Check your connection and try again.',
+            'Bağlantını kontrol edip tekrar dene.',
             style: AppTypography.secondary.copyWith(color: AppColors.inkMuted),
             textAlign: TextAlign.center,
           ),
@@ -446,7 +447,7 @@ class DailyPlanError extends StatelessWidget {
           FilledButton.icon(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Try again'),
+            label: const Text('Tekrar dene'),
           ),
         ],
       ),
@@ -526,22 +527,24 @@ class _SkeletonBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     height: height,
-    padding: const EdgeInsets.all(16),
+    padding: height < 80 ? EdgeInsets.zero : const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(18),
       border: Border.all(color: AppColors.border),
     ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        _line(125, 12),
-        _line(double.infinity, 17),
-        _line(185, 11),
-        _line(double.infinity, 8),
-      ],
-    ),
+    child: height < 80
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _line(125, 12),
+              _line(double.infinity, 17),
+              _line(185, 11),
+              _line(double.infinity, 8),
+            ],
+          ),
   );
 
   Widget _line(double width, double height) => Container(

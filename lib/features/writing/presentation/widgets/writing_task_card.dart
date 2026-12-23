@@ -34,7 +34,7 @@ class WritingTaskCard extends StatelessWidget {
                   const SizedBox(width: 9),
                   Expanded(
                     child: Text(
-                      task.topic ?? 'Konu bilgisi yok',
+                      task.topic ?? '',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(

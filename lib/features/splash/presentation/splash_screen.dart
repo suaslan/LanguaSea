@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/network/friendly_error.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -104,13 +107,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     } on AuthException catch (error) {
       if (!mounted) return;
       setState(() {
-        _routingError = 'Oturum kontrol edilemedi. ${error.message}';
+        _routingError = 'Oturum kontrol edilemedi. ${friendlyError(error)}';
         _isRouting = false;
       });
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _routingError = 'Uygulama başlatılamadı. $error';
+        _routingError = 'Uygulama başlatılamadı. ${friendlyError(error)}';
         _isRouting = false;
       });
     }
@@ -229,16 +232,19 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                         ),
                       ),
                       const SizedBox(height: 16),
-                      FadeTransition(
-                        opacity: _wordmarkOpacity,
-                        child: const Text(
-                          'LanguaSea',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontFamily: 'BricolageGrotesque',
-                            fontSize: 40,
-                            fontWeight: FontWeight.w600,
+                      Transform.translate(
+                        offset: Offset(0, -logoSize * 0.24),
+                        child: FadeTransition(
+                          opacity: _wordmarkOpacity,
+                          child: const Text(
+                            'LanguaSea',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontFamily: 'BricolageGrotesque',
+                              fontSize: 40,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),

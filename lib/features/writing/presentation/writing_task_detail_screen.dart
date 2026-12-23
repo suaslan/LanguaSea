@@ -1,6 +1,13 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../core/network/friendly_error.dart';
+
+import '../../plan/presentation/providers/daily_plan_provider.dart';
+import '../../progress/presentation/providers/progress_provider.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -88,6 +95,10 @@ class _WritingTaskFormState extends ConsumerState<_WritingTaskForm> {
   String? _error;
   bool _busy = false;
   bool _aiConsentGiven = false;
+  Timer? _draftSaveTimer;
+  bool _restoringDraft = true;
+
+  String get _localDraftKey => 'writing_draft_${widget.task.id}';
 
   int get _wordCount => _countWords(_controller.text);
 
@@ -99,12 +110,92 @@ class _WritingTaskFormState extends ConsumerState<_WritingTaskForm> {
     _submissionId = initial?.id;
     _savedContent = initial?.content;
     _savedStatus = initial?.status;
+    unawaited(_restoreDraft());
+  }
+
+  Future<void> _restoreDraft() async {
+    var serverSubmission = widget.initialSubmission;
+    if (serverSubmission == null) {
+      try {
+        final submissions = await ref
+            .read(writingRepositoryProvider)
+            .getSubmissions();
+        final matching =
+            submissions
+                .where((submission) => submission.taskId == widget.task.id)
+                .toList()
+              ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        if (matching.isNotEmpty) {
+          serverSubmission = await ref
+              .read(writingRepositoryProvider)
+              .getSubmission(matching.first.id);
+        }
+      } catch (_) {
+        // Continue with the local draft when the server cannot be reached.
+      }
+    }
+
+    String? localDraft;
+    try {
+      localDraft = (await SharedPreferences.getInstance()).getString(
+        _localDraftKey,
+      );
+    } catch (_) {
+      // Local storage is optional and must not prevent the editor from opening.
+    }
+
+    if (!mounted) return;
+    if (serverSubmission != null) {
+      _submissionId = serverSubmission.id;
+      _savedContent = serverSubmission.content;
+      _savedStatus = serverSubmission.status;
+      _controller.text = serverSubmission.content;
+      unawaited(_clearLocalDraft());
+    } else if (localDraft != null) {
+      _controller.text = localDraft;
+    }
+    setState(() => _restoringDraft = false);
   }
 
   @override
   void dispose() {
+    _draftSaveTimer?.cancel();
+    if (!_restoringDraft &&
+        _savedContent != _controller.text &&
+        _savedStatus != 'submitted' &&
+        _savedStatus != 'evaluated') {
+      unawaited(_persistLocalDraft(_controller.text));
+    }
     _controller.dispose();
     super.dispose();
+  }
+
+  void _scheduleLocalDraftSave(String content) {
+    if (_restoringDraft) return;
+    _draftSaveTimer?.cancel();
+    _draftSaveTimer = Timer(
+      const Duration(seconds: 1),
+      () => unawaited(_persistLocalDraft(content)),
+    );
+  }
+
+  Future<void> _persistLocalDraft(String content) async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString(_localDraftKey, content);
+    } catch (_) {
+      // Ignore local storage failures; editing and submission remain available.
+    }
+  }
+
+  Future<void> _clearLocalDraft() async {
+    _draftSaveTimer?.cancel();
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.remove(_localDraftKey);
+    } catch (_) {
+      // Ignore local storage failures.
+    }
   }
 
   Future<void> _saveDraft() async {
@@ -126,10 +217,11 @@ class _WritingTaskFormState extends ConsumerState<_WritingTaskForm> {
         _savedContent = submission.content;
         _savedStatus = submission.status;
       });
+      await _clearLocalDraft();
       ref.invalidate(writingSubmissionsProvider);
       if (mounted) _showMessage('Taslak kaydedildi.');
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = friendlyError(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -176,6 +268,7 @@ class _WritingTaskFormState extends ConsumerState<_WritingTaskForm> {
         _savedContent = submission.content;
         _savedStatus = submission.status;
         ref.invalidate(writingSubmissionsProvider);
+        await _clearLocalDraft();
       }
       if (!mounted) return;
       evaluationDialogOpen = true;
@@ -231,7 +324,11 @@ class _WritingTaskFormState extends ConsumerState<_WritingTaskForm> {
       final result = await ref
           .read(writingRepositoryProvider)
           .evaluateSubmission(_submissionId!);
+      await _clearLocalDraft();
       ref.invalidate(writingSubmissionProvider(_submissionId!));
+      ref.invalidate(myProfileProvider);
+      ref.invalidate(progressReportProvider);
+      ref.invalidate(dailyPlanProvider);
       ref.invalidate(writingSubmissionsProvider);
       if (mounted) {
         Navigator.of(context, rootNavigator: true).pop();
@@ -244,7 +341,7 @@ class _WritingTaskFormState extends ConsumerState<_WritingTaskForm> {
           Navigator.of(context, rootNavigator: true).pop();
           evaluationDialogOpen = false;
         }
-        setState(() => _error = error.toString());
+        setState(() => _error = friendlyError(error));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -473,7 +570,10 @@ class _WritingTaskFormState extends ConsumerState<_WritingTaskForm> {
           wordCount: _wordCount,
           minimumWords: task.minimumWords,
           maximumWords: task.maximumWords,
-          onChanged: (_) => setState(() {}),
+          onChanged: (content) {
+            setState(() {});
+            _scheduleLocalDraftSave(content);
+          },
         ),
         if (_error != null) ...[
           const SizedBox(height: 12),

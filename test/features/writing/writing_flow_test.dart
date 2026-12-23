@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +19,75 @@ import 'package:frontend/features/writing/presentation/writing_screen.dart';
 import 'package:frontend/features/writing/presentation/writing_task_detail_screen.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets(
+    'autosaves a local draft and restores it when the task is reopened',
+    (tester) async {
+      final repository = FakeWritingRepository();
+      final router = _router(initialLocation: '/writing/tasks/7');
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            myProfileProvider.overrideWith((ref) async => _profile()),
+            writingRepositoryProvider.overrideWithValue(repository),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      const draft = 'A draft that should survive closing the app';
+      await tester.enterText(find.byType(TextField), draft);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      final preferences = await SharedPreferences.getInstance();
+      expect(preferences.getString('writing_draft_7'), draft);
+
+      router.go('/writing');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('The Importance of Technology'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsOneWidget);
+      expect(
+        (find.byType(TextField).evaluate().single.widget as TextField)
+            .controller
+            ?.text,
+        draft,
+      );
+
+      await tester.pumpWidget(const SizedBox());
+      await preferences.clear();
+    },
+  );
+
+  testWidgets('prefers a server submission over the local draft', (tester) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('writing_draft_7', 'local text');
+    final repository = FakeWritingRepository()
+      ..latest = _submission(status: 'draft', content: 'server text');
+    final router = _router(initialLocation: '/writing/tasks/7');
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [writingRepositoryProvider.overrideWithValue(repository)],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      (find.byType(TextField).evaluate().single.widget as TextField)
+          .controller
+          ?.text,
+      'server text',
+    );
+    expect(preferences.containsKey('writing_draft_7'), isFalse);
+  });
+
   testWidgets(
     'lists tasks, saves a short draft, counts words and shows feedback',
     (tester) async {
@@ -74,6 +144,8 @@ void main() {
         'Technology helps people learn, communicate, and solve everyday problems.',
       );
       await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
       expect(find.text('9 kelime'), findsOneWidget);
       await tester.drag(find.byType(ListView).last, const Offset(0, -300));
       await tester.pumpAndSettle();
@@ -85,9 +157,11 @@ void main() {
 
       expect(find.byType(WritingResultScreen), findsOneWidget);
       expect(find.text('Your ideas are easy to follow.'), findsOneWidget);
-      expect(find.text('80 / 100'), findsOneWidget);
+      expect(find.text('İyi'), findsWidgets);
       expect(find.text('I went to school.'), findsNWidgets(2));
       expect(repository.evaluationCalls, ['new:1']);
+      final preferences = await SharedPreferences.getInstance();
+      expect(preferences.containsKey('writing_draft_7'), isFalse);
     },
   );
 
@@ -350,7 +424,7 @@ void main() {
 
       await _approveConsentIfShown(tester);
       expect(
-        find.textContaining('Temporary evaluation failure'),
+        find.textContaining('Bir sorun oluştu. Lütfen tekrar dene.'),
         findsOneWidget,
       );
       expect(

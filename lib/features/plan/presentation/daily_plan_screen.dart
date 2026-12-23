@@ -66,10 +66,9 @@ class _DailyPlanContent extends ConsumerWidget {
           ),
           const SizedBox(height: 27),
           DailyPlanSectionTitle(
-            eyebrow: 'TODAY’S MISSIONS',
-            title: 'Your learning route',
-            trailing:
-                '${plan.tasks.length} ${plan.tasks.length == 1 ? 'mission' : 'missions'}',
+            eyebrow: 'BUGÜNÜN GÖREVLERİ',
+            title: 'Öğrenme rotan',
+            trailing: '${plan.tasks.length} görev',
           ),
           const SizedBox(height: 13),
           if (plan.tasks.isEmpty)
@@ -113,29 +112,29 @@ class _DailyPlanHeader extends StatelessWidget {
   const _DailyPlanHeader();
 
   static const _months = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
+    'Ocak',
+    'Şubat',
+    'Mart',
+    'Nisan',
+    'Mayıs',
+    'Haziran',
+    'Temmuz',
+    'Ağustos',
+    'Eylül',
+    'Ekim',
+    'Kasım',
+    'Aralık',
   ];
 
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final date = '${_months[now.month - 1]} ${now.day}, ${now.year}';
+    final date = '${now.day} ${_months[now.month - 1]} ${now.year}';
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         IconButton.filledTonal(
-          tooltip: 'Back to home',
+          tooltip: 'Ana sayfaya dön',
           onPressed: () => context.go(AppRoutes.home),
           style: IconButton.styleFrom(
             foregroundColor: AppColors.ink,
@@ -151,7 +150,7 @@ class _DailyPlanHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Your Daily Journey', style: AppTypography.title),
+                Text('Günlük yolculuğun', style: AppTypography.title),
                 const SizedBox(height: 3),
                 Text(
                   date,
@@ -161,7 +160,7 @@ class _DailyPlanHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 7),
                 Text(
-                  'A little progress takes you deeper.',
+                  'Küçük bir ilerleme seni daha derine taşır.',
                   style: AppTypography.secondary.copyWith(
                     color: AppColors.inkMuted,
                   ),

@@ -1,4 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/widgets/logo_mark.dart';
+
+import '../../../core/network/friendly_error.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -49,7 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(error.message),
+          content: Text(friendlyError(error)),
           backgroundColor: AppColors.error,
         ),
       );
@@ -131,11 +136,7 @@ class _LoginScreenState extends State<LoginScreen> {
             shape: BoxShape.circle,
             border: Border.all(color: AppColors.accent.withValues(alpha: 0.45)),
           ),
-          child: const Icon(
-            Icons.waves_rounded,
-            color: AppColors.accent,
-            size: 42,
-          ),
+          child: const LogoMark(size: 52),
         ),
         const SizedBox(height: 12),
         const Text(

@@ -1,6 +1,13 @@
 import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/widgets/porthole_banner.dart';
+
+import '../../../core/widgets/sea_background.dart';
+
+import '../../../core/widgets/logo_mark.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -77,9 +84,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Scaffold(
       backgroundColor: HomeScreen.background,
       extendBody: true,
-      body: SafeArea(
-        bottom: false,
-        child: IndexedStack(index: _selectedIndex, children: pages),
+      body: Stack(
+        children: [
+          const Positioned.fill(child: SeaBackground()),
+          SafeArea(
+            bottom: false,
+            child: IndexedStack(index: _selectedIndex, children: pages),
+          ),
+        ],
       ),
       bottomNavigationBar: _GlassBottomNavigation(
         selectedIndex: _selectedIndex,
@@ -246,11 +258,7 @@ class _HomeDashboard extends ConsumerWidget {
               color: HomeScreen.accent.withValues(alpha: 0.18),
             ),
           ),
-          child: const Icon(
-            Icons.waves_rounded,
-            color: HomeScreen.accent,
-            size: 28,
-          ),
+          child: const LogoMark(size: 34),
         ),
         const SizedBox(width: 12),
         const Column(
@@ -332,7 +340,7 @@ class _DailyDiveCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(22),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         gradient: const LinearGradient(
@@ -352,137 +360,142 @@ class _DailyDiveCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.explore_rounded,
-                color: HomeScreen.accent,
-                size: 21,
-              ),
-              const SizedBox(width: 8),
-              const Text(
-                'BUGÜNÜN DALIŞ PLANI',
-                style: TextStyle(
-                  color: HomeScreen.accent,
-                  fontSize: 10,
-                  letterSpacing: 1.5,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const Spacer(),
-              const Icon(
-                Icons.water,
-                color: HomeScreen.secondaryText,
-                size: 20,
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          const Text(
-            'Yeni derinlikler keşfet.',
-            style: TextStyle(
-              color: HomeScreen.primaryText,
-              fontSize: 23,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            needsOnboarding
-                ? 'Öğrenme tercihlerini tamamlayarak yolculuğuna başla.'
-                : needsAssessment
-                ? 'Sana uygun öğrenme yolunu belirlemek için seviye testini tamamla.'
-                : 'Bugün İngilizceye ayırdığın zamanı keşif yolculuğuna dönüştür.',
-            style: const TextStyle(
-              color: HomeScreen.secondaryText,
-              fontSize: 13,
-              height: 1.55,
-            ),
-          ),
-          const SizedBox(height: 22),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.13),
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: Row(
+          const PortholeBanner(),
+          Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.timer_outlined,
-                  color: HomeScreen.accent,
-                  size: 25,
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Text(
-                    'Günlük öğrenme hedefin',
-                    style: TextStyle(
-                      color: HomeScreen.secondaryText,
-                      fontSize: 12,
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.explore_rounded,
+                      color: HomeScreen.accent,
+                      size: 21,
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'BUGÜNÜN DALIŞ PLANI',
+                      style: TextStyle(
+                        color: HomeScreen.accent,
+                        fontSize: 10,
+                        letterSpacing: 1.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  '$dailyMinutes dk',
-                  style: const TextStyle(
+                const SizedBox(height: 20),
+
+                const Text(
+                  'Yeni derinlikler keşfet.',
+                  style: TextStyle(
                     color: HomeScreen.primaryText,
-                    fontSize: 18,
+                    fontSize: 23,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
+                const SizedBox(height: 8),
+                Text(
+                  needsOnboarding
+                      ? 'Öğrenme tercihlerini tamamlayarak yolculuğuna başla.'
+                      : needsAssessment
+                      ? 'Sana uygun öğrenme yolunu belirlemek için seviye testini tamamla.'
+                      : 'Bugün İngilizceye ayırdığın zamanı keşif yolculuğuna dönüştür.',
+                  style: const TextStyle(
+                    color: HomeScreen.secondaryText,
+                    fontSize: 13,
+                    height: 1.55,
+                  ),
+                ),
+
+                const SizedBox(height: 22),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.13),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.timer_outlined,
+                        color: HomeScreen.accent,
+                        size: 25,
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          'Günlük öğrenme hedefin',
+                          style: TextStyle(
+                            color: HomeScreen.secondaryText,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '$dailyMinutes dk',
+                        style: const TextStyle(
+                          color: HomeScreen.primaryText,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (needsOnboarding || needsAssessment) ...[
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: FilledButton(
+                      onPressed: () {
+                        context.go(
+                          needsOnboarding
+                              ? AppRoutes.onboarding
+                              : AppRoutes.assessment,
+                        );
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: HomeScreen.accent,
+                        foregroundColor: HomeScreen.background,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                      ),
+                      child: Text(
+                        needsOnboarding
+                            ? 'Onboarding’e devam et'
+                            : 'Seviye testine başla',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                ] else ...[
+                  const SizedBox(height: 13),
+                  Row(
+                    children: const [
+                      Icon(
+                        Icons.check_circle_rounded,
+                        color: HomeScreen.accent,
+                        size: 17,
+                      ),
+                      SizedBox(width: 7),
+                      Text(
+                        'Seviye testi tamamlandı',
+                        style: TextStyle(
+                          color: HomeScreen.accent,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
-          if (needsOnboarding || needsAssessment) ...[
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                onPressed: () {
-                  context.go(
-                    needsOnboarding
-                        ? AppRoutes.onboarding
-                        : AppRoutes.assessment,
-                  );
-                },
-                style: FilledButton.styleFrom(
-                  backgroundColor: HomeScreen.accent,
-                  foregroundColor: HomeScreen.background,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                ),
-                child: Text(
-                  needsOnboarding
-                      ? 'Onboarding’e devam et'
-                      : 'Seviye testine başla',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-              ),
-            ),
-          ] else ...[
-            const SizedBox(height: 13),
-            Row(
-              children: const [
-                Icon(
-                  Icons.check_circle_rounded,
-                  color: HomeScreen.accent,
-                  size: 17,
-                ),
-                SizedBox(width: 7),
-                Text(
-                  'Seviye testi tamamlandı',
-                  style: TextStyle(
-                    color: HomeScreen.accent,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ],
         ],
       ),
     );
@@ -786,54 +799,66 @@ class _TopicRecommendations extends ConsumerWidget {
         return Column(
           children: [
             for (final item in topics.take(3))
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: HomeScreen.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: HomeScreen.accent.withValues(alpha: .12),
+              GestureDetector(
+                onTap: item['skill'] == 'grammar'
+                    ? () => context.push(
+                        Uri(
+                          path: AppRoutes.grammarCoach,
+                          queryParameters: {'topic': '${item['topic']}'},
+                        ).toString(),
+                      )
+                    : null,
+                child: Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: HomeScreen.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: HomeScreen.accent.withValues(alpha: .12),
+                    ),
                   ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.menu_book_rounded,
-                      color: HomeScreen.accent,
-                    ),
-                    const SizedBox(width: 11),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${item['topic'] ?? '—'}',
-                            style: const TextStyle(
-                              color: HomeScreen.primaryText,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            '${item['skill'] ?? '—'} · '
-                            '${item['observations'] ?? 0} gözlem',
-                            style: const TextStyle(
-                              color: HomeScreen.secondaryText,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      item['mastery']?.toString() ?? '—',
-                      style: const TextStyle(
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.menu_book_rounded,
                         color: HomeScreen.accent,
-                        fontWeight: FontWeight.w700,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${item['topic'] ?? '—'}',
+                              style: const TextStyle(
+                                color: HomeScreen.primaryText,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              '${item['skill'] ?? '—'} · '
+                              '${item['observations'] ?? 0} gözlem',
+                              style: const TextStyle(
+                                color: HomeScreen.secondaryText,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        item['enough_data'] == true && item['mastery'] is num
+                            ? '%${((item['mastery'] as num) * 100).round()}'
+                            : 'Henüz yeterli veri yok',
+                        style: const TextStyle(
+                          color: HomeScreen.accent,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
           ],

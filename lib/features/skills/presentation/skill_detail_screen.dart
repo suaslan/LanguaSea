@@ -75,6 +75,7 @@ class SkillDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final comingSoon = skill == Skill.listening || skill == Skill.speaking;
     return Scaffold(
       backgroundColor: background,
       body: SafeArea(
@@ -134,149 +135,127 @@ class SkillDetailScreen extends StatelessWidget {
               ),
 
               const SizedBox(height: 32),
-
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  color: surface,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: accent.withValues(alpha: 0.2)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'MEVCUT SEVİYEN',
+              if (skill == Skill.listening || skill == Skill.speaking)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 18),
+                  child: Center(
+                    child: Text(
+                      'Yakında',
                       style: TextStyle(
-                        color: secondaryText,
-                        fontSize: 11,
-                        letterSpacing: 1.2,
+                        color: accent,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                  ),
+                ),
 
-                    if (isEvaluated) ...[
-                      Text(
-                        level!,
-                        style: const TextStyle(
-                          color: accent,
-                          fontSize: 42,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
+              if (!comingSoon)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: accent.withValues(alpha: 0.2)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       const Text(
-                        'Bu beceri için değerlendirme sonucu mevcut.',
-                        style: TextStyle(color: secondaryText, fontSize: 13),
-                      ),
-                    ] else ...[
-                      const Text(
-                        'Henüz değerlendirilmedi',
-                        style: TextStyle(
-                          color: primaryText,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        'Bu beceri için henüz bir seviye sonucu bulunmuyor. '
-                        'Değerlendirme tamamlandığında seviyen burada gösterilecek.',
+                        'MEVCUT SEVİYEN',
                         style: TextStyle(
                           color: secondaryText,
-                          fontSize: 13,
-                          height: 1.5,
+                          fontSize: 11,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      if (isEvaluated) ...[
+                        Text(
+                          level!,
+                          style: const TextStyle(
+                            color: accent,
+                            fontSize: 42,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Bu beceri için değerlendirme sonucu mevcut.',
+                          style: TextStyle(color: secondaryText, fontSize: 13),
+                        ),
+                      ] else ...[
+                        const Text(
+                          'Henüz değerlendirilmedi',
+                          style: TextStyle(
+                            color: primaryText,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Bu beceri için henüz bir seviye sonucu bulunmuyor. '
+                          'Değerlendirme tamamlandığında seviyen burada gösterilecek.',
+                          style: TextStyle(
+                            color: secondaryText,
+                            fontSize: 13,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+
+              const SizedBox(height: 24),
+
+              if (!comingSoon)
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      context.push(AppRoutes.skillExpeditionPath(skill.name)),
+                  icon: const Icon(Icons.explore_outlined),
+                  label: const Text('Keşif rotasını gör'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: accent,
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                ),
+
+              const SizedBox(height: 24),
+
+              if (!comingSoon)
+                Container(
+                  padding: const EdgeInsets.all(17),
+                  decoration: BoxDecoration(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.water_outlined, color: accent),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Öğrenme yolculuğunda bu beceriye ait '
+                          'alıştırmalar ve konu ilerlemeleri '
+                          'gerçek veriler oluştuğunda burada gösterilecek.',
+                          style: TextStyle(
+                            color: secondaryText,
+                            fontSize: 12,
+                            height: 1.5,
+                          ),
                         ),
                       ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
-
-              if (isEvaluated && source != null) ...[
-                const SizedBox(height: 18),
-                _infoCard(title: 'Değerlendirme kaynağı', value: source!),
-              ],
-
-              if (isEvaluated && updatedAt != null) ...[
-                const SizedBox(height: 12),
-                _infoCard(title: 'Son güncelleme', value: updatedAt!),
-              ],
-
-              const SizedBox(height: 24),
-
-              OutlinedButton.icon(
-                onPressed: () =>
-                    context.push(AppRoutes.skillExpeditionPath(skill.name)),
-                icon: const Icon(Icons.explore_outlined),
-                label: const Text('Keşif rotasını gör'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: accent,
-                  minimumSize: const Size.fromHeight(48),
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              Container(
-                padding: const EdgeInsets.all(17),
-                decoration: BoxDecoration(
-                  color: surface,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.water_outlined, color: accent),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Öğrenme yolculuğunda bu beceriye ait '
-                        'alıştırmalar ve konu ilerlemeleri '
-                        'gerçek veriler oluştuğunda burada gösterilecek.',
-                        style: TextStyle(
-                          color: secondaryText,
-                          fontSize: 12,
-                          height: 1.5,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _infoCard({required String title, required String value}) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(17),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(color: secondaryText, fontSize: 12),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: const TextStyle(
-              color: primaryText,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
       ),
     );
   }

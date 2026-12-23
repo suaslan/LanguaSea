@@ -25,6 +25,7 @@ import '../../features/writing/presentation/writing_grammar_rule_screen.dart';
 import '../../features/vocabulary/presentation/vocabulary_review_screen.dart';
 import '../../features/vocabulary/presentation/vocabulary_history_screen.dart';
 import '../../features/vocabulary/presentation/vocabulary_screen.dart';
+import '../../features/reading/presentation/reading_screen.dart';
 import 'app_routes.dart';
 
 class GoRouterRefreshStream extends ChangeNotifier {
@@ -86,7 +87,9 @@ final GoRouter appRouter = GoRouter(
         currentPath.startsWith('/skills/') ||
         currentPath.startsWith('/writing');
     final isVocabularyRoute = currentPath.startsWith('/vocabulary');
-    final isGrammarRoute = currentPath.startsWith('/grammar-coach');
+    final isGrammarRoute =
+        currentPath.startsWith('/grammar-coach') ||
+        currentPath == AppRoutes.reading;
 
     if (!isLoggedIn &&
         (isProtectedRoute || isVocabularyRoute || isGrammarRoute)) {
@@ -178,6 +181,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.writing,
       builder: (context, state) => const HomeScreen(initialTab: 1),
+    ),
+    GoRoute(
+      path: AppRoutes.reading,
+      builder: (context, state) => const ReadingScreen(),
     ),
     GoRoute(
       path: AppRoutes.grammarCoach,

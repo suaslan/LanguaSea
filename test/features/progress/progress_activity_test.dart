@@ -92,6 +92,7 @@ void main() {
                       'topic': 'Past simple',
                       'mastery': 0.6,
                       'observations': 3,
+                      'enough_data': true,
                     },
                   ],
                 ),
@@ -114,7 +115,7 @@ void main() {
     expect(find.text('80 / 100'), findsOneWidget);
     expect(find.text('Son 7 gün hatırlama oranı: 75%'), findsOneWidget);
     expect(find.text('Past simple'), findsOneWidget);
-    expect(find.text('0.6'), findsOneWidget);
+    expect(find.text('%60'), findsOneWidget);
     expect(
       find.bySemanticsLabel(
         'Son 7 gün gerçek Writing puan ortalamalarının grafiği',

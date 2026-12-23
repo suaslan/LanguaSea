@@ -1,6 +1,9 @@
 import '../../skills/domain/skill_level.dart';
 
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/network/friendly_error.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -61,7 +64,7 @@ class ProgressScreen extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Text(
-              'Gelişim bilgileri yüklenemedi.\n$error',
+              'Gelişim bilgileri yüklenemedi.\n${friendlyError(error)}',
               textAlign: TextAlign.center,
               style: const TextStyle(color: primaryText),
             ),

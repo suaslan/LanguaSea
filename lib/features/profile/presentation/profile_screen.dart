@@ -1,4 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/widgets/logo_mark.dart';
+
+import '../../../core/network/friendly_error.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -79,7 +84,18 @@ class ProfileScreen extends ConsumerWidget {
                   title: 'Öğrenme hedeflerim',
                   child: profile.learningGoals.isEmpty
                       ? 'Henüz hedef belirlenmedi.'
-                      : profile.learningGoals.join(' • '),
+                      : profile.learningGoals
+                            .map(
+                              (g) =>
+                                  const {
+                                    'daily': 'Günlük yaşam',
+                                    'business': 'İş hayatı',
+                                    'academic': 'Akademik gelişim',
+                                    'general': 'Genel gelişim',
+                                  }[g] ??
+                                  g,
+                            )
+                            .join(' • '),
                 ),
                 const SizedBox(height: 12),
 
@@ -345,7 +361,7 @@ class ProfileScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const Icon(Icons.waves_rounded, color: _accent, size: 26),
+          const LogoMark(size: 32),
         ],
       ),
     );
@@ -541,9 +557,11 @@ class ProfileScreen extends ConsumerWidget {
       }
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Veriler silinemedi: $error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Veriler silinemedi. ${friendlyError(error)}'),
+          ),
+        );
       }
     }
   }
@@ -601,8 +619,9 @@ class ProfileScreen extends ConsumerWidget {
       }
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Çıkış yapılamadı: $error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Çıkış yapılamadı. ${friendlyError(error)}')),
+        );
       }
     }
   }
@@ -626,7 +645,7 @@ class ProfileScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              error.toString(),
+              friendlyError(error),
               textAlign: TextAlign.center,
               style: const TextStyle(color: _secondaryText, fontSize: 12),
             ),
@@ -728,7 +747,11 @@ class _AiWritingConsentSettingsState
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gizlilik tercihi kaydedilemedi: $error')),
+          SnackBar(
+            content: Text(
+              'Gizlilik tercihi kaydedilemedi. ${friendlyError(error)}',
+            ),
+          ),
         );
       }
     } finally {

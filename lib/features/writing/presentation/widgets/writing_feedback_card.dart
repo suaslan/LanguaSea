@@ -104,6 +104,20 @@ class WritingFeedbackCard extends StatelessWidget {
                       ),
                     ),
                   ],
+                  if (correction.grammarTopic?.isNotEmpty ?? false)
+                    TextButton.icon(
+                      onPressed: () => context.push(
+                        Uri(
+                          path: AppRoutes.grammarCoach,
+                          queryParameters: {'topic': correction.grammarTopic!},
+                        ).toString(),
+                      ),
+                      icon: const Icon(Icons.school_outlined, size: 18),
+                      label: const Text('Bu konuyu çalış'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: WritingColors.accent,
+                      ),
+                    ),
                   if (correction.hasCatalogRule) ...[
                     const SizedBox(height: 9),
                     Material(
@@ -184,7 +198,13 @@ class WritingFeedbackCard extends StatelessWidget {
               ),
             ),
             Text(
-              '$value / 100',
+              value < 40
+                  ? 'Geliştirilmeli'
+                  : value < 70
+                  ? 'Gelişiyor'
+                  : value < 85
+                  ? 'İyi'
+                  : 'Çok iyi',
               style: const TextStyle(
                 color: WritingColors.accent,
                 fontWeight: FontWeight.w700,

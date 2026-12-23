@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router/app_routes.dart';
+import '../../onboarding/data/profile_repository.dart';
 import '../data/assessment_repository.dart';
 
 class AssessmentScreen extends ConsumerStatefulWidget {
@@ -66,7 +67,10 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Test başlatılamadı: $e'),
+          content: const Text(
+            'Test başlatılamadı. Lütfen tekrar dene.',
+            style: TextStyle(color: Colors.white),
+          ),
           backgroundColor: Colors.red.shade800,
         ),
       );
@@ -81,6 +85,13 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final profileAsync = ref.watch(myProfileProvider);
+    final profile = profileAsync.value;
+    final completed = profile?.assessmentCompleted ?? false;
+    final levels = {
+      for (final level in profile?.skillLevels ?? [])
+        level.skill.toLowerCase(): level.currentLevel,
+    };
     return Scaffold(
       backgroundColor: background,
       body: SafeArea(
@@ -94,8 +105,8 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
                 icon: const Icon(Icons.arrow_back, color: primaryText),
               ),
               const SizedBox(height: 20),
-              const Text(
-                'İngilizce Seviyeni Keşfet',
+              Text(
+                completed ? 'Test tamamlandı' : 'İngilizce Seviyeni Keşfet',
                 style: TextStyle(
                   color: accent,
                   fontSize: 29,
@@ -103,9 +114,11 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
-                'Sana özel bir öğrenme planı oluşturabilmemiz için '
-                'İngilizce becerilerini değerlendireceğiz.',
+              Text(
+                completed
+                    ? 'Seviyelerin pratik yaptıkça güncellenir.'
+                    : 'Sana özel bir öğrenme planı oluşturabilmemiz için '
+                          'İngilizce becerilerini değerlendireceğiz.',
                 style: TextStyle(
                   color: secondaryText,
                   fontSize: 16,
@@ -113,8 +126,8 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
                 ),
               ),
               const SizedBox(height: 28),
-              const Text(
-                'Değerlendirilecek 3 beceri',
+              Text(
+                completed ? 'Güncel seviyelerin' : 'Değerlendirilecek 3 beceri',
                 style: TextStyle(
                   color: primaryText,
                   fontSize: 18,
@@ -158,7 +171,9 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  skill['description'] as String,
+                                  completed
+                                      ? 'Seviye: ${levels[(skill['name'] as String).toLowerCase()] ?? '-'}'
+                                      : skill['description'] as String,
                                   style: const TextStyle(
                                     color: secondaryText,
                                     fontSize: 13,
@@ -175,38 +190,43 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.info_outline, color: accent),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Her beceri ayrı değerlendirilecek. '
-                        'Sonuçların A1–C2 seviyeleriyle '
-                        'ilişkilendirilecek. Bu testte Grammar, '
-                        'Vocabulary ve Reading becerileri ölçülür.',
-                        style: TextStyle(
-                          color: primaryText,
-                          fontSize: 13,
-                          height: 1.5,
+              if (!completed)
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.info_outline, color: accent),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Her beceri ayrı değerlendirilecek. '
+                          'Sonuçların A1–C2 seviyeleriyle '
+                          'ilişkilendirilecek. Bu testte Grammar, '
+                          'Vocabulary ve Reading becerileri ölçülür.',
+                          style: TextStyle(
+                            color: primaryText,
+                            fontSize: 13,
+                            height: 1.5,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
                 height: 54,
                 child: ElevatedButton(
-                  onPressed: _isStarting ? null : _startAssessment,
+                  onPressed: completed
+                      ? () => context.go(AppRoutes.home)
+                      : _isStarting || profileAsync.isLoading
+                      ? null
+                      : _startAssessment,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: accent,
                     disabledBackgroundColor: accent.withValues(alpha: 0.5),
@@ -224,8 +244,8 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
                             color: background,
                           ),
                         )
-                      : const Text(
-                          'Teste Başla',
+                      : Text(
+                          completed ? 'Ana sayfaya dön' : 'Teste Başla',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,

@@ -27,18 +27,18 @@ class _ProgressContent extends StatelessWidget {
   final WeeklyProgress progress;
 
   static const _months = [
-    'Jan',
-    'Feb',
+    'Oca',
+    'Şub',
     'Mar',
-    'Apr',
+    'Nis',
     'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
+    'Haz',
+    'Tem',
+    'Ağu',
+    'Eyl',
+    'Eki',
+    'Kas',
+    'Ara',
   ];
 
   @override
@@ -61,7 +61,7 @@ class _ProgressContent extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Weekly Progress', style: AppTypography.title),
+                  Text('Haftalık Gelişim', style: AppTypography.title),
                   const SizedBox(height: 4),
                   Text(
                     '${_date(progress.weekStart)} – ${_date(weekEnd)}',
@@ -71,7 +71,7 @@ class _ProgressContent extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Your learning journey this week',
+                    'Bu haftaki öğrenme yolculuğun',
                     style: AppTypography.secondary.copyWith(
                       color: AppColors.inkMuted,
                     ),
@@ -95,8 +95,8 @@ class _ProgressContent extends StatelessWidget {
         if (isEmpty) ...[
           const _Notice(
             icon: Icons.water_outlined,
-            title: 'A new week to explore',
-            message: 'Whenever you are ready, a little practice can begin your weekly journey.',
+            title: 'Keşfetmek için yeni bir hafta',
+            message: 'Hazır olduğunda küçük bir alıştırma haftalık yolculuğunu başlatabilir.',
           ),
           const SizedBox(height: 11),
         ],
@@ -113,7 +113,7 @@ class _ProgressContent extends StatelessWidget {
           longest: progress.longestStreak,
         ),
         const SizedBox(height: 20),
-        const _Heading(eyebrow: 'THIS WEEK', title: 'Practice stats'),
+        const _Heading(eyebrow: 'BU HAFTA', title: 'Alıştırma istatistikleri'),
         const SizedBox(height: 11),
         LayoutBuilder(
           builder: (context, constraints) {
@@ -127,19 +127,19 @@ class _ProgressContent extends StatelessWidget {
                   width: width,
                   icon: Icons.edit_note_rounded,
                   count: progress.writingsThisWeek,
-                  label: 'Writing',
+                  label: 'Yazma',
                 ),
                 _StatCard(
                   width: width,
                   icon: Icons.style_rounded,
                   count: progress.vocabularyReviewsThisWeek,
-                  label: 'Vocabulary reviews',
+                  label: 'Kelime tekrarları',
                 ),
                 _StatCard(
                   width: width,
                   icon: Icons.quiz_outlined,
                   count: progress.practiceAnswersThisWeek,
-                  label: 'Grammar answers',
+                  label: 'Dil bilgisi cevapları',
                 ),
               ],
             );
@@ -149,10 +149,10 @@ class _ProgressContent extends StatelessWidget {
         Row(
           children: [
             const Expanded(
-              child: _Heading(eyebrow: 'MILESTONES', title: 'Badges'),
+              child: _Heading(eyebrow: 'DÖNÜM NOKTALARI', title: 'Rozetler'),
             ),
             Text(
-              '${progress.badges.where((badge) => badge.earned).length} earned',
+              '${progress.badges.where((badge) => badge.earned).length} kazanıldı',
               style: AppTypography.caption.copyWith(color: AppColors.inkMuted),
             ),
           ],
@@ -161,8 +161,8 @@ class _ProgressContent extends StatelessWidget {
         if (progress.badges.isEmpty)
           const _Notice(
             icon: Icons.workspace_premium_outlined,
-            title: 'Your milestones will appear here',
-            message: 'Keep exploring at your own pace. There is no rush.',
+            title: 'Rozetlerin burada görünecek',
+            message: 'Kendi hızında keşfetmeye devam et. Acele yok.',
           )
         else
           for (var i = 0; i < progress.badges.length; i++) ...[
@@ -172,7 +172,7 @@ class _ProgressContent extends StatelessWidget {
         const SizedBox(height: 16),
         Center(
           child: Text(
-            'Week of ${progress.weekStart.month}/${progress.weekStart.day} – ${weekEnd.month}/${weekEnd.day}',
+            'Hafta: ${progress.weekStart.month}/${progress.weekStart.day} – ${weekEnd.month}/${weekEnd.day}',
             style: AppTypography.caption.copyWith(color: AppColors.inkMuted),
           ),
         ),
@@ -180,7 +180,7 @@ class _ProgressContent extends StatelessWidget {
     );
   }
 
-  String _date(DateTime date) => '${_months[date.month - 1]} ${date.day}';
+  String _date(DateTime date) => '${date.day} ${_months[date.month - 1]}';
 }
 
 class _GoalCard extends StatelessWidget {
@@ -228,7 +228,7 @@ class _GoalCard extends StatelessWidget {
                       style: AppTypography.fieldLabel,
                     ),
                     Text(
-                      'days',
+                      'gün',
                       style: AppTypography.caption.copyWith(
                         color: AppColors.inkMuted,
                         fontSize: 10,
@@ -245,7 +245,7 @@ class _GoalCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'WEEKLY LEARNING GOAL',
+                  'HAFTALIK ÖĞRENME HEDEFİ',
                   style: TextStyle(
                     color: AppColors.accent,
                     fontSize: 10,
@@ -255,14 +255,14 @@ class _GoalCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  '${progress.activeDaysThisWeek} of ${progress.weeklyGoalDays} days',
+                  '${progress.activeDaysThisWeek} / ${progress.weeklyGoalDays} gün',
                   style: AppTypography.titleSmall.copyWith(fontSize: 18),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   progress.goalMet
-                      ? 'Weekly goal reached. Nicely done.'
-                      : 'Every learning session counts.',
+                      ? 'Haftalık hedefe ulaştın. Harika!'
+                      : 'Her çalışma oturumu önemli.',
                   style: AppTypography.caption.copyWith(
                     color: AppColors.inkMuted,
                   ),
@@ -288,13 +288,13 @@ class _ActivityCard extends StatelessWidget {
 
   static const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   static const names = [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
+    'Pazartesi',
+    'Salı',
+    'Çarşamba',
+    'Perşembe',
+    'Cuma',
+    'Cumartesi',
+    'Pazar',
   ];
 
   @override
@@ -302,7 +302,7 @@ class _ActivityCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Heading(eyebrow: 'WEEK AT A GLANCE', title: 'Activity'),
+        const _Heading(eyebrow: 'HAFTAYA BAKIŞ', title: 'Aktivite'),
         const SizedBox(height: 13),
         Row(
           children: [
@@ -310,7 +310,7 @@ class _ActivityCard extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   label:
-                      '${names[i]}${weekDots[i] ? ', active' : ''}${i == currentDay ? ', today' : ''}',
+                      '${names[i]}${weekDots[i] ? ', aktif' : ''}${i == currentDay ? ', bugün' : ''}',
                   child: Column(
                     children: [
                       Text(
@@ -354,7 +354,7 @@ class _ActivityCard extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          '$activeDays ${activeDays == 1 ? 'day' : 'days'} of activity this week',
+          'Bu hafta $activeDays gün aktivite var',
           style: AppTypography.caption.copyWith(color: AppColors.inkMuted),
         ),
       ],
@@ -390,7 +390,7 @@ class _StreakCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'CURRENT STREAK',
+                'GÜNCEL SERİ',
                 style: TextStyle(
                   color: AppColors.accent,
                   fontSize: 10,
@@ -399,15 +399,12 @@ class _StreakCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 3),
-              Text(
-                '$current ${current == 1 ? 'day' : 'days'}',
-                style: AppTypography.title,
-              ),
+              Text('$current gün', style: AppTypography.title),
               const SizedBox(height: 2),
               Text(
                 current > 0
-                    ? 'Your progress is here whenever you return.'
-                    : 'Start again whenever it works for you.',
+                    ? 'Geri döndüğünde ilerlemen burada olacak.'
+                    : 'Sana uygun olduğunda yeniden başla.',
                 style: AppTypography.caption.copyWith(
                   color: AppColors.inkMuted,
                 ),
@@ -426,7 +423,7 @@ class _StreakCard extends StatelessWidget {
             children: [
               Text('$longest', style: AppTypography.titleSmall),
               Text(
-                'BEST',
+                'EN İYİ',
                 style: AppTypography.caption.copyWith(
                   color: AppColors.inkMuted,
                   fontSize: 9,
@@ -669,12 +666,12 @@ class _ErrorState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Weekly progress unavailable',
+                'Haftalık gelişim yüklenemedi',
                 style: AppTypography.fieldLabel,
               ),
               const SizedBox(height: 2),
               Text(
-                'Check your connection and try again.',
+                'Bağlantını kontrol edip tekrar dene.',
                 style: AppTypography.caption.copyWith(
                   color: AppColors.inkMuted,
                 ),
@@ -684,7 +681,7 @@ class _ErrorState extends StatelessWidget {
         ),
         const SizedBox(width: 5),
         IconButton(
-          tooltip: 'Try again',
+          tooltip: 'Tekrar dene',
           onPressed: onRetry,
           icon: const Icon(Icons.refresh_rounded),
           color: AppColors.accent,

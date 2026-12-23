@@ -11,7 +11,7 @@ class VocabularyRepository {
 
   Future<List<VocabularyWord>> getPool({String? level}) async {
     final response = await _apiClient.get(
-      '/vocabulary/items${level == null ? '' : '?level=$level'}',
+      '/vocabulary/items?level=${level ?? 'all'}',
     ) as Map;
     return _words(response['items'], statusKey: 'my_status');
   }

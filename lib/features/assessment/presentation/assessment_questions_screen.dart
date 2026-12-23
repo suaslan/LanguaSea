@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/network/friendly_error.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -28,6 +31,9 @@ class _AssessmentQuestionsScreenState
   Map<int, Map<String, dynamic>> _passages = {};
   final Map<int, int?> _answers = {};
   final Map<int, int> _responseTimes = {};
+  final Map<int, Map<String, dynamic>> _pendingAnswerSaves = {};
+  final Set<int> _failedAnswerIds = {};
+  Future<void> _answerSaveQueue = Future<void>.value();
 
   int _currentIndex = 0;
   DateTime _questionStartedAt = DateTime.now();
@@ -73,7 +79,7 @@ class _AssessmentQuestionsScreenState
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.toString();
+        _error = friendlyError(e);
         _isLoading = false;
       });
     }
@@ -117,6 +123,31 @@ class _AssessmentQuestionsScreenState
     setState(() {
       _answers[_currentQuestionId] = selectedOption;
       _responseTimes[_currentQuestionId] = elapsed;
+    });
+
+    final questionId = _currentQuestionId;
+    _pendingAnswerSaves[questionId] = {
+      'question_id': questionId,
+      'selected_option': selectedOption,
+      'response_time_ms': elapsed,
+    };
+    _queueAnswerSaves();
+  }
+
+  void _queueAnswerSaves() {
+    _answerSaveQueue = _answerSaveQueue.then((_) async {
+      while (_pendingAnswerSaves.isNotEmpty) {
+        final batch = Map<int, Map<String, dynamic>>.from(_pendingAnswerSaves);
+        _pendingAnswerSaves.clear();
+        try {
+          await ref
+              .read(assessmentRepositoryProvider)
+              .saveAnswers(widget.sessionId, batch.values.toList());
+          _failedAnswerIds.removeAll(batch.keys);
+        } catch (_) {
+          _failedAnswerIds.addAll(batch.keys);
+        }
+      }
     });
   }
 
@@ -177,7 +208,10 @@ class _AssessmentQuestionsScreenState
         };
       }).toList();
 
+      await _answerSaveQueue;
+      // Retry failures and send a final idempotent snapshot before finishing.
       await repository.saveAnswers(widget.sessionId, answers);
+      _failedAnswerIds.clear();
       final result = await repository.finishAssessment(widget.sessionId);
 
       if (!mounted) return;
@@ -190,8 +224,9 @@ class _AssessmentQuestionsScreenState
         _isFinishing = false;
       });
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Test tamamlanamadı: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Test tamamlanamadı. ${friendlyError(e)}')),
+      );
     }
   }
 
